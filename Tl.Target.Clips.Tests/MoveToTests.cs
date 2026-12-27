@@ -425,5 +425,23 @@ namespace Tl.Targeting.Clips.Tests
             Near(0f, 0f, hunter);
             Assert.AreEqual(0, manager.GetBuffer<TlPickedRun>(hunter).Length);
         }
+
+        [Test]
+        public void LockSurvivesAPause()
+        {
+            Play(Timeline("lock", 200, false, Track(0, 200, Go(TargetRole.Target, Take.Lock))));
+            var wolf = Thing(1000f);
+            var bear = Thing(-1000f);
+            var mover = Mover(1, wolf);
+            Run(5);
+            Ask(mover, TimelineRequest.Pause(0, 1));
+            Run(5);
+            Near(5f, 0f, mover);
+            manager.SetComponentData(mover, new Targets { Target = bear });
+            Ask(mover, TimelineRequest.Resume(0, 1));
+            Run(5);
+
+            Near(10f, 0f, mover);
+        }
     }
 }
