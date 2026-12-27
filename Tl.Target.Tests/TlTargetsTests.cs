@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Tl.Targeting.Tests
 {
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class TlTargetsTests
     {
         readonly List<GameObject> made = new List<GameObject>();

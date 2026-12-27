@@ -351,7 +351,7 @@ namespace Tl.Targeting.Tests
                 if (to == Entity.Null || !IsOn(to)) return Entity.Null;
                 at = to;
             }
-            var aimed = path.Contains(Target) || path.Contains(5);
+            var aimed = Array.IndexOf(path, Target) >= 0 || Array.IndexOf(path, 5) >= 0;
             return aimed && at != self && Up(at).Any(x => manager.HasComponent<Untargetable>(x)) ? Entity.Null : at;
         }
 

@@ -4,6 +4,7 @@ using UnityEngine;
 namespace Tl.Targeting
 {
     [ExecuteAlways, DisallowMultipleComponent, AddComponentMenu("Tl/Targets")]
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class TlTargets : MonoBehaviour
     {
         [Tooltip("Who this object belongs to. An arrow belongs to the archer. Filled in when it is spawned.")]

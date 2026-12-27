@@ -7,6 +7,7 @@ using UnityEngine;
 namespace Tl.Targeting.Editor
 {
     [CustomPropertyDrawer(typeof(Route))]
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class RouteDrawer : PropertyDrawer
     {
         const float AddWidth = 20f;

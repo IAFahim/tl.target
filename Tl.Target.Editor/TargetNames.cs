@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace Tl.Targeting.Editor
 {
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class TargetNames : AssetPostprocessor
     {
         public const int Most = Route.FirstGlobalName - Route.FirstName;
