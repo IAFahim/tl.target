@@ -29,6 +29,12 @@ namespace Tl.Targeting
         public TargetRole At;
     }
 
+    public struct PrefabTargets : IComponentData
+    {
+        public Entity Target;
+        public Entity Custom;
+    }
+
     public struct SpawnedBy : IComponentData, IEnableableComponent
     {
         public Entity Spawner;
