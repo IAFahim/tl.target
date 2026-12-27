@@ -40,6 +40,27 @@ namespace Tl.Targeting
                 if (added[i].Is == thing) added.RemoveAt(i);
         }
 
+        public static void DropWhatStays(EntityManager manager, Entity dying)
+        {
+            if (!manager.Exists(dying) || !manager.HasBuffer<LinkedEntityGroup>(dying)) return;
+            var staying = new NativeList<Entity>(Allocator.Temp);
+            foreach (var part in WithIt(manager, dying))
+                if (part != dying && manager.Exists(part) && manager.HasComponent<DropOnDeath>(part) && IsHeldOnlyBy(manager, dying, part)) staying.Add(part);
+            foreach (var part in staying) Detach(manager, part);
+            staying.Dispose();
+        }
+
+        static bool IsHeldOnlyBy(EntityManager manager, Entity dying, Entity part)
+        {
+            for (var level = 0; level < RouteWalker.MostLevels; level++)
+            {
+                if (!TryGetWhole(manager, part, out part)) return false;
+                if (part == dying) return true;
+                if (manager.HasComponent<DropOnDeath>(part)) return false;
+            }
+            return false;
+        }
+
         static void Carry(EntityManager manager, Entity thing, Entity holder)
         {
             if (manager.HasComponent<LocalTransform>(thing) && manager.HasComponent<LocalTransform>(holder))

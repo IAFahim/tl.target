@@ -1,6 +1,6 @@
 # tl.target
 
-Job: name who an action is about by role, fill the roles in when something is spawned, and turn a role into a live object or entity at runtime. The folders named `Tl.Target.Clips*` hold the tl clips that need such an object, such as Move To. It does not own time, own stats, or decide when things are created or destroyed, except for what a prefab lists under **Spawns With**.
+Job: name who an action is about by role, fill the roles in when something is spawned, and turn a role into a live object or entity at runtime. The folders named `Tl.Target.Clips*` hold the tl clips that need such an object, such as Move To. It does not own time, own stats, or decide when things are created or destroyed, except for what a prefab lists under **Spawns With** and what stays through **Drop On Death**.
 
 - `Tl.Target`, `Tl.Target.Entities` and `Tl.Target.Authoring` depend on no other library. Whatever needs tl lives in a `Tl.Target.Clips*` folder that compiles only when tl is installed. tl knows nothing about roles.
 - `TargetRole.Self` stays 0, so data saved before roles existed keeps acting on its own object. Never renumber a role.

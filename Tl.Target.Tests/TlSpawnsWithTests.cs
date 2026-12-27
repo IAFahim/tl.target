@@ -83,6 +83,29 @@ namespace Tl.Targeting.Tests
             Assert.IsTrue(held == null);
         }
 
+        [UnityTest]
+        public System.Collections.IEnumerator DespawnLeavesTheSwordThatStays()
+        {
+            var hand = Name(1);
+            var sword = OnShelf("Sword");
+            sword.DropOnDeath = true;
+            var hero = OnShelf("Hero");
+            OnShelf("Hand", hero.transform).Name = hand;
+            hero.gameObject.AddComponent<TlSpawnsWith>().Extras.Add(new TlSpawnsWith.Extra { Prefab = sword, In = Route.To(hand.Step), Position = new Vector3(0f, 2f, 0f) });
+            var spawned = Spawn(hero);
+            spawned.transform.position = new Vector3(5f, 0f, 0f);
+            Assert.IsTrue(spawned.TryGet(Route.To(hand.Step), out var holder));
+            var held = holder.transform.GetChild(0).gameObject;
+            made.Add(held);
+
+            spawned.Despawn();
+            yield return null;
+
+            Assert.IsTrue(spawned == null);
+            Assert.IsTrue(held != null && held.activeInHierarchy);
+            Assert.AreEqual(new Vector3(5f, 2f, 0f), held.transform.position);
+        }
+
         [Test]
         public void MissingHandIsReported()
         {

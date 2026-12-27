@@ -70,6 +70,10 @@ namespace Tl.Targeting
     {
     }
 
+    public struct DropOnDeath : IComponentData
+    {
+    }
+
     public struct Untargetable : IComponentData, IEnableableComponent
     {
     }

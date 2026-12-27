@@ -73,6 +73,18 @@ Add **Tl > Spawns With** to a prefab and list what appears with it, such as a sw
 
 What spawns this way can spawn things of its own, up to 8 deep.
 
+## Things that stay when their holder dies
+
+Tick **Drop On Death** on the sword's **Tl > Targets**, and a killed character lets go of it before it disappears. The sword stays where it was, with everything it holds. Whatever isn't ticked goes with the character.
+
+| You destroy with | What drops the sword |
+|---|---|
+| `character.Despawn()` on a GameObject | it does, instead of Unity's `Destroy` |
+| `commands.TlDestroy(character)` on an entity, with tl installed | `DropOnDeathSystem`, at the end of the fixed step |
+| `TlDestroy` or `DestroyEntity` on the `EntityManager` | your own `Parts.DropWhatStays(manager, character)` on the line before |
+
+A plain `Destroy(character)`, or `DestroyEntity` in a command buffer, takes the sword along. With tl's rewind, `KeepTargets` and `TlDestroy`, going back brings the character back with the sword in the hand.
+
 ## Normal GameObjects
 
 ```csharp

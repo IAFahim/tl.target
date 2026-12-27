@@ -368,12 +368,61 @@ namespace Tl.Targeting.Clips.Tests
             Worn(boot, player, true);
         }
 
+        [Test]
+        public void KilledPlayerDropsTheBootThatStaysAndRewindPutsItBackOn()
+        {
+            Play(Timeline("idle", 20, false, Track(0, 20, Go(TargetRole.Target))));
+            var player = Thing(10f);
+            var boot = Thing(0f);
+            var hat = Thing(0f);
+            manager.AddComponent<DropOnDeath>(boot);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(5);
+            Parts.Attach(manager, hat, player, 1);
+            Parts.Attach(manager, boot, player, 0);
+            Run(5);
+            var worn = buffer.Now;
+            manager.AddComponent<TlDestroyed>(player);
+            Run(5);
+
+            Assert.IsTrue(manager.HasComponent<Disabled>(player));
+            Assert.IsTrue(manager.HasComponent<Disabled>(hat));
+            Assert.IsFalse(manager.HasComponent<Disabled>(boot));
+            Worn(boot, player, false);
+
+            buffer.Rewind(manager, worn);
+
+            Assert.IsFalse(manager.HasComponent<Disabled>(player));
+            Assert.IsFalse(manager.HasComponent<Disabled>(hat));
+            Worn(boot, player, true);
+        }
+
+        [Test]
+        public void WithoutRewindTheKilledPlayerIsGoneAndTheBootStays()
+        {
+            Play(Timeline("idle", 20, false, Track(0, 20, Go(TargetRole.Target))));
+            var player = Thing(10f);
+            var boot = Thing(0f);
+            manager.AddComponent<DropOnDeath>(boot);
+            Parts.Attach(manager, boot, player, 0);
+            manager.AddComponent<TlDestroyed>(player);
+
+            Run(1);
+
+            Assert.IsFalse(manager.Exists(player));
+            Assert.IsTrue(manager.Exists(boot));
+            Assert.AreEqual(0f, Where(boot).x, 0.001f);
+        }
+
         void Worn(Entity boot, Entity player, bool isWorn)
         {
             Assert.AreEqual(isWorn ? player : Entity.Null, manager.HasComponent<PartOf>(boot) ? manager.GetComponentData<PartOf>(boot).Whole : Entity.Null);
             Assert.AreEqual(isWorn, manager.HasComponent<Parent>(boot) && manager.GetComponentData<Parent>(boot).Value == player);
             Assert.AreEqual(isWorn ? -10f : 0f, Where(boot).x, 0.001f);
-            Assert.AreEqual(isWorn ? 1 : 0, manager.HasBuffer<AddedPart>(player) ? manager.GetBuffer<AddedPart>(player).Length : 0);
+            var isHeld = false;
+            if (manager.HasBuffer<AddedPart>(player))
+                foreach (var one in manager.GetBuffer<AddedPart>(player, true)) isHeld |= one.Is == boot;
+            Assert.AreEqual(isWorn, isHeld);
             var goesWith = false;
             if (manager.HasBuffer<LinkedEntityGroup>(player))
                 foreach (var one in manager.GetBuffer<LinkedEntityGroup>(player, true)) goesWith |= one.Value == boot;

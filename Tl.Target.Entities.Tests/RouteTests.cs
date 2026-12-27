@@ -472,6 +472,27 @@ namespace Tl.Targeting.Tests
         }
 
         [Test]
+        public void KilledPlayerDropsWhatStaysWithWhatThatHolds()
+        {
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            Entity hat = Make(), sword = Make(), gem = Make();
+            manager.AddComponent<DropOnDeath>(sword);
+            manager.AddComponent<DropOnDeath>(gem);
+            Attach(gem, sword);
+            Attach(hat, player, Leg);
+            Attach(sword, hand);
+
+            Parts.DropWhatStays(manager, player);
+
+            Assert.AreEqual(Answer.Empty, Ask(hand, Path(Grip)).Answer);
+            Assert.AreEqual(sword, manager.GetComponentData<PartOf>(gem).Whole);
+            manager.DestroyEntity(player);
+            Assert.IsFalse(manager.Exists(hat));
+            Assert.IsTrue(manager.Exists(sword) && manager.Exists(gem));
+        }
+
+        [Test]
         public void PrefabThatSpawnsWithItselfStops()
         {
             Entity egg = Prefab(), other = Prefab();
