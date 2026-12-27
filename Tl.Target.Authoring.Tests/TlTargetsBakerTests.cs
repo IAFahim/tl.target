@@ -35,6 +35,8 @@ namespace Tl.Targeting.Authoring.Tests
                 Assert.AreEqual(TargetRole.Self, manager.GetComponentData<AimOnSpawn>(whole).At);
                 Assert.AreEqual(part, manager.GetComponentData<Targets>(whole).Custom);
                 Assert.AreEqual(Entity.Null, manager.GetComponentData<Targets>(whole).Target);
+                Assert.AreEqual(part, manager.GetComponentData<PrefabTargets>(whole).Custom);
+                Assert.AreEqual(Entity.Null, manager.GetComponentData<PrefabTargets>(whole).Target);
                 Assert.AreEqual(whole, manager.GetComponentData<PartOf>(part).Whole);
                 Assert.IsTrue(manager.HasComponent<Targets>(part));
             }

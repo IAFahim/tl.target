@@ -20,6 +20,10 @@ namespace Tl.Targeting
         [Tooltip("Who to aim at when this is spawned, seen from the spawner. Target: whoever the spawner aims at. Self: the spawner. None: nobody.")]
         public TargetRole AimAt = TargetRole.Target;
 
+        [SerializeField, HideInInspector] bool linkedBefore;
+        [SerializeField, HideInInspector] GameObject prefabTarget;
+        [SerializeField, HideInInspector] GameObject prefabCustom;
+
         TlTargets Whole => transform.parent != null ? transform.parent.GetComponentInParent<TlTargets>(true) : null;
 
         public bool TryGet(TargetRole role, out GameObject found)
@@ -58,12 +62,39 @@ namespace Tl.Targeting
 
         public void SpawnedBy(TlTargets spawner, GameObject newTarget = null)
         {
-            Owner = spawner.TryGet(TargetRole.Owner, out var owner) ? owner : spawner.gameObject;
+            if (linkedBefore)
+            {
+                Target = prefabTarget;
+                Custom = prefabCustom;
+            }
+            else
+            {
+                prefabTarget = Target;
+                prefabCustom = Custom;
+                linkedBefore = true;
+            }
+            Owner = spawner.OwnerOfWhatItSpawns();
             Source = spawner.gameObject;
             if (newTarget != null) Target = newTarget;
             else if (Target == null && spawner.TryGet(AimAt, out var aimedAt)) Target = aimedAt;
             if (Custom == null && spawner.TryGet(TargetRole.Custom, out var custom)) Custom = custom;
         }
+
+        GameObject OwnerOfWhatItSpawns()
+        {
+            GameObject gone = null;
+            var part = this;
+            while (true)
+            {
+                if (part.Owner != null) return part.Owner;
+                if (gone is null && WasDestroyed(part.Owner)) gone = part.Owner;
+                var whole = part.Whole;
+                if (whole == null) return gone is null ? part.gameObject : gone;
+                part = whole;
+            }
+        }
+
+        static bool WasDestroyed(GameObject named) => named is object && named == null && named.GetEntityId() != default(EntityId);
 
         GameObject Stored(TargetRole role) => role switch
         {

@@ -13,8 +13,19 @@ namespace UnityEngine
         }
     }
 
+    public readonly struct EntityId
+    {
+        readonly int id;
+        public EntityId(int id) => this.id = id;
+        public static bool operator ==(EntityId a, EntityId b) => a.id == b.id;
+        public static bool operator !=(EntityId a, EntityId b) => a.id != b.id;
+        public override bool Equals(object other) => other is EntityId entity && this == entity;
+        public override int GetHashCode() => id;
+    }
+
     public partial class GameObject
     {
+        public EntityId GetEntityId() => new EntityId(GetInstanceID());
         Transform made;
         public Transform transform => made ??= new Transform { gameObject = this };
     }
@@ -28,5 +39,6 @@ namespace UnityEngine
 
 namespace Unity.Entities
 {
+    [UpdateInGroup(typeof(SimulationSystemGroup), OrderFirst = true)]
     public class BeginSimulationEntityCommandBufferSystem : ComponentSystemGroup { }
 }

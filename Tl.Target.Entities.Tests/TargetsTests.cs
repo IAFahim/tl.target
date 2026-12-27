@@ -284,16 +284,156 @@ namespace Tl.Targeting.Tests
         }
 
         [Test]
-        public void DeadSpawnerLeavesNothingBehind()
+        public void ThingSpawnedByAnArcherWhoDiedRightAfterStillNamesTheArcher()
         {
-            var archer = Make();
-            var arrow = Spawn(archer);
+            var bear = Make();
+            var archer = Make(new Targets { Target = Make() });
+            var arrow = Spawn(archer, bear);
             manager.DestroyEntity(archer);
 
             Link();
 
-            Assert.AreEqual(Entity.Null, Of(arrow).Owner);
-            Assert.AreEqual(Entity.Null, Of(arrow).Source);
+            Assert.AreEqual(archer, Of(arrow).Owner);
+            Assert.AreEqual(archer, Of(arrow).Source);
+            Assert.AreEqual(bear, Of(arrow).Target);
+            Assert.IsFalse(Find(arrow, TargetRole.Owner).Ok);
+        }
+
+        [Test]
+        public void TurretDoesNotTakeTheCreditOfItsDestroyedArcher([Values(false, true)] bool shotByAPart)
+        {
+            var archer = Make();
+            var turret = Make(new Targets { Owner = archer });
+            var barrel = Make();
+            manager.AddComponentData(barrel, new PartOf { Whole = turret });
+            manager.DestroyEntity(archer);
+            var shooter = shotByAPart ? barrel : turret;
+            var arrow = Spawn(shooter);
+
+            Link();
+
+            Assert.AreEqual(archer, Of(arrow).Owner);
+            Assert.AreEqual(shooter, Of(arrow).Source);
+            Assert.IsFalse(Find(arrow, TargetRole.Owner).Ok);
+        }
+
+        [Test]
+        public void ReusedArrowForgetsItsLastShot()
+        {
+            var bear = Make();
+            var flag = Make();
+            var archer = Make(new Targets { Target = Make(), Custom = Make() });
+            var arrow = Spawn(archer);
+            var own = Make();
+            var seeker = Spawn(archer, Make(), new Targets { Target = own });
+            manager.AddComponentData(arrow, default(PrefabTargets));
+            manager.AddComponentData(seeker, new PrefabTargets { Target = own });
+            Link();
+            manager.SetComponentData(archer, new Targets { Target = bear, Custom = flag });
+
+            foreach (var reused in new[] { arrow, seeker })
+            {
+                manager.SetComponentData(reused, new SpawnedBy { Spawner = archer });
+                manager.SetComponentEnabled<SpawnedBy>(reused, true);
+            }
+            Link();
+
+            Assert.AreEqual(bear, Of(arrow).Target);
+            Assert.AreEqual(flag, Of(arrow).Custom);
+            Assert.AreEqual(own, Of(seeker).Target);
+        }
+
+        [Test]
+        public void PartsOfEachOtherDoNotHang()
+        {
+            var first = Make();
+            var second = Make();
+            manager.AddComponentData(first, new PartOf { Whole = second });
+            manager.AddComponentData(second, new PartOf { Whole = first });
+            var arrow = Spawn(first);
+
+            Link();
+
+            Assert.IsFalse(Find(first, TargetRole.Target).Ok);
+            Assert.AreEqual(Entity.Null, Find(first, TargetRole.Owner).Found);
+            Assert.AreEqual(first, Of(arrow).Source);
+        }
+
+        [Test]
+        public void PartFindsTheWholeSixteenLevelsUpAndNoFurther()
+        {
+            var wolf = Make();
+            var whole = Make(new Targets { Target = wolf });
+            var part = whole;
+            for (var level = 0; level < 16; level++)
+            {
+                var below = Make();
+                manager.AddComponentData(below, new PartOf { Whole = part });
+                part = below;
+            }
+            var tooDeep = Make();
+            manager.AddComponentData(tooDeep, new PartOf { Whole = part });
+
+            Assert.AreEqual(wolf, Find(part, TargetRole.Target).Found);
+            Assert.AreEqual(whole, Find(part, TargetRole.Owner).Found);
+            Assert.IsFalse(Find(tooDeep, TargetRole.Target).Ok);
+        }
+
+        [Test]
+        public void ThingsSpawnedAroundAndInsideTheFixedStepAreLinkedBeforeTheNextSystemsRun()
+        {
+            DefaultWorldInitialization.AddSystemsToRootLevelSystemGroups(world,
+                typeof(BeginSimulationEntityCommandBufferSystem), typeof(LinkSpawnedSystem), typeof(FixedStepSimulationSystemGroup),
+                typeof(BeginFixedStepSimulationEntityCommandBufferSystem), typeof(LinkSpawnedAtStepStartSystem),
+                typeof(EndFixedStepSimulationEntityCommandBufferSystem), typeof(LinkSpawnedAtStepEndSystem),
+                typeof(SpawnAsTheStepBegins), typeof(SpawnInTheStep));
+            world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>().RateManager = null;
+            var begins = world.GetExistingSystemManaged<SpawnAsTheStepBegins>();
+            var inside = world.GetExistingSystemManaged<SpawnInTheStep>();
+            var archer = Make();
+            var beforeTheStep = Spawn(archer);
+            begins.Spawner = inside.Spawner = archer;
+            begins.Earlier = beforeTheStep;
+
+            world.GetExistingSystemManaged<SimulationSystemGroup>().Update();
+
+            Assert.AreEqual(archer, begins.OwnerOfEarlier);
+            Assert.AreEqual(archer, inside.OwnerOfEarlier);
+            Assert.AreEqual(archer, Of(inside.Spawned).Owner);
+        }
+    }
+
+    [DisableAutoCreation]
+    [UpdateInGroup(typeof(FixedStepSimulationSystemGroup), OrderFirst = true)]
+    [UpdateBefore(typeof(BeginFixedStepSimulationEntityCommandBufferSystem))]
+    public partial class SpawnAsTheStepBegins : SystemBase
+    {
+        public Entity Spawner, Earlier, OwnerOfEarlier;
+
+        protected override void OnUpdate()
+        {
+            OwnerOfEarlier = EntityManager.GetComponentData<Targets>(Earlier).Owner;
+            World.GetExistingSystemManaged<SpawnInTheStep>().Earlier = SpawnInTheStep.Spawn(EntityManager, Spawner);
+        }
+    }
+
+    [DisableAutoCreation]
+    [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
+    public partial class SpawnInTheStep : SystemBase
+    {
+        public Entity Spawner, Earlier, OwnerOfEarlier, Spawned;
+
+        public static Entity Spawn(EntityManager manager, Entity spawner)
+        {
+            var made = manager.CreateEntity(ComponentType.ReadWrite<Targets>());
+            manager.AddComponentData(made, new SpawnedBy { Spawner = spawner });
+            return made;
+        }
+
+        protected override void OnUpdate()
+        {
+            OwnerOfEarlier = EntityManager.GetComponentData<Targets>(Earlier).Owner;
+            Spawned = Spawn(EntityManager, Spawner);
         }
     }
 }

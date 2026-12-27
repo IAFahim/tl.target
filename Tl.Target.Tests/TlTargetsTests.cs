@@ -193,5 +193,44 @@ namespace Tl.Targeting.Tests
             Assert.AreSame(bow.gameObject, arrow.Source);
             Assert.AreSame(archer.Target, arrow.Target);
         }
+
+        [Test]
+        public void TurretDoesNotTakeTheCreditOfItsDestroyedArcher([Values(false, true)] bool shotByAPart)
+        {
+            var archer = Make("Archer");
+            var turret = Make("Turret").AddComponent<TlTargets>();
+            var barrel = Make("Barrel").AddComponent<TlTargets>();
+            barrel.transform.SetParent(turret.transform);
+            turret.Owner = archer;
+            Object.DestroyImmediate(archer);
+            var arrow = Make("Arrow").AddComponent<TlTargets>();
+
+            arrow.SpawnedBy(shotByAPart ? barrel : turret);
+
+            Assert.IsTrue(ReferenceEquals(archer, arrow.Owner));
+            Assert.IsFalse(arrow.TryGet(TargetRole.Owner, out _));
+        }
+
+        [Test]
+        public void ReusedArrowForgetsItsLastShot()
+        {
+            var archer = Make("Archer").AddComponent<TlTargets>();
+            archer.Target = Make("Wolf");
+            archer.Custom = Make("Banner");
+            var arrow = Make("Arrow").AddComponent<TlTargets>();
+            var seeker = Make("Seeker").AddComponent<TlTargets>();
+            var own = seeker.Target = Make("Own");
+            arrow.SpawnedBy(archer);
+            seeker.SpawnedBy(archer, Make("Other"));
+            archer.Target = Make("Bear");
+            archer.Custom = Make("Flag");
+
+            arrow.SpawnedBy(archer);
+            seeker.SpawnedBy(archer);
+
+            Assert.AreSame(archer.Target, arrow.Target);
+            Assert.AreSame(archer.Custom, arrow.Custom);
+            Assert.AreSame(own, seeker.Target);
+        }
     }
 }

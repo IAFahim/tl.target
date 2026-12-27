@@ -5,6 +5,8 @@ namespace Tl.Targeting
 {
     public struct TargetLookup
     {
+        internal const int MostLevels = 16;
+
         [ReadOnly] ComponentLookup<Targets> targets;
         [ReadOnly] ComponentLookup<PartOf> parts;
         [ReadOnly] EntityStorageInfoLookup alive;
@@ -31,22 +33,31 @@ namespace Tl.Targeting
 
         internal static bool TryGet(in ComponentLookup<Targets> targets, in ComponentLookup<PartOf> parts, in EntityStorageInfoLookup alive, Entity self, TargetRole role, out Entity found)
         {
-            found = self;
-            if (role == TargetRole.Self) return Lives(in alive, self);
+            found = Entity.Null;
+            if (!Lives(in alive, self)) return false;
+            if (role == TargetRole.Self)
+            {
+                found = self;
+                return true;
+            }
             var part = self;
-            while (true)
+            for (var level = 0; level <= MostLevels; level++)
             {
                 if (targets.TryGetComponent(part, out var stored))
                 {
                     found = stored.Stored(role);
                     if (Lives(in alive, found)) return true;
                 }
-                if (!parts.TryGetComponent(part, out var partOf) || !Lives(in alive, partOf.Whole)) break;
+                if (!parts.TryGetComponent(part, out var partOf) || !Lives(in alive, partOf.Whole))
+                {
+                    var isPart = part != self;
+                    found = isPart && (role == TargetRole.Owner || role == TargetRole.Source) ? part : Entity.Null;
+                    return found != Entity.Null;
+                }
                 part = partOf.Whole;
             }
-            var isPart = part != self;
-            found = isPart && (role == TargetRole.Owner || role == TargetRole.Source) ? part : Entity.Null;
-            return found != Entity.Null;
+            found = Entity.Null;
+            return false;
         }
     }
 }
