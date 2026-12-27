@@ -1,0 +1,12 @@
+{
+  "name": "Tl.Target.Editor",
+  "rootNamespace": "Tl.Targeting.Editor",
+  "references": [
+    "Tl.Target"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

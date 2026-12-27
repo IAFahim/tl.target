@@ -9,11 +9,43 @@ A clip or a prefab says **who** it means (Self, Owner, Target) and the game fill
 | Source | what created it | the turret the archer used |
 | Target | who it is aimed at | the wolf |
 | Custom | one extra object, with a meaning you choose | a banner |
+| Whole | the top object this part belongs to | the archer, seen from the bow |
 | None | nobody | |
 
-If a role is empty, or its object was destroyed, `TryGet` returns false.
+If a role is empty, or its object is gone, `TryGet` returns false.
 
-**Status:** the package stands alone for now. tl's Timeline tracks don't have a role dropdown yet, and no clip moves toward a target yet.
+**Status:** tl's Timeline tracks don't have a role dropdown yet.
+
+## Routes
+
+A route goes further than one role. **Target › Hand** is the hand of whoever this object aims at. **Owner › Target** is whoever the owner aims at. A route has up to 4 steps, and each step can be a role or a name.
+
+To make a name, use **Assets > Create > Tl > Target Name** and put it in the **Name** field of **Tl > Targets** on the hand. A name with **Global** on is one object in the whole game, such as the centre of the arena, and any route finds it.
+
+A route has three answers:
+
+| Answer | When |
+|---|---|
+| Found | the object is there |
+| Empty | nothing was ever filled in |
+| Lost | something was filled in, but it is gone, switched off or **Untargetable** |
+
+**Untargetable** hides an object from every route that goes through Target or Custom, for example a corpse or a stealthed player. An object always finds itself.
+
+The Inspector shows where a route leads right now, such as `Leg › Player › Boss`.
+
+## Clips
+
+With [tl](https://github.com/IAFahim/tl) installed, the Timeline gets two clips. On normal GameObjects, add **Tl > Move To** or **Tl > Set Target** to the object. The Timeline window offers to do it for you.
+
+| Clip | Does |
+|---|---|
+| **Target/Move To** | walks to whoever the route finds, at **Speed**, and stops at **Stop At** |
+| **Target/Set Target** | when it starts, writes whoever a route finds into the Owner, Source, Target or Custom of this object or another one |
+
+Both have a **To** field with three parts. The first is the route, and a new clip starts on Target. **Else** is who to take when the route finds nobody. **Take** is Follow, which asks again on every tick, or Lock, which stays with the first one found until it is gone.
+
+At most 4 of the same clip run on one entity at once. Where two clips overlap on one track, an entity runs both, and a GameObject runs the first one until it ends.
 
 ## Install
 
@@ -33,7 +65,7 @@ Put **Tl > Targets** on the prefab. Whoever spawns it is named once, and the res
 
 If the Owner was destroyed, whatever is spawned still names that Owner, so nobody else gets the credit. `TryGet` returns false for it. A reused object, for example from a pool, starts again from the prefab's own Target and Custom each time it is linked.
 
-A child object with its own **Tl > Targets** is a part. Whatever a part leaves empty, or whose object was destroyed, it takes from the nearest object above it that has Targets. A bow in an archer's hand belongs to the archer and aims at the archer's target, also after the archer picks a new one.
+A child object with its own **Tl > Targets** is a part. Whatever a part leaves empty, it takes from the nearest object above it that has Targets. If a part names an object that is gone, the answer is Lost, not the parent's. A bow in an archer's hand belongs to the archer and aims at the archer's target, also after the archer picks a new one.
 
 ## Normal GameObjects
 
@@ -43,6 +75,8 @@ var arrow = archer.Spawn(arrowPrefab, position, rotation);
 if (arrow.TryGet(TargetRole.Target, out var wolf))
     arrow.transform.LookAt(wolf.transform);
 ```
+
+`hand.Attach(sword)` puts the sword in the hand and gives it the hand's Owner. `sword.Detach()` lets it go. `hand.Attach(sword, grip)` also names it, so that **Hand › Grip** finds the newest thing held there.
 
 `archer` and `arrowPrefab` are `TlTargets`. `Spawn` fills in the roles before `Awake` and `OnEnable` run on the new object. If you spawn in your own way, for example from a pool, call `arrow.SpawnedBy(archer)` yourself.
 
@@ -69,11 +103,13 @@ If the spawner is destroyed before that moment, it is still named as Source and 
 
 To reuse an entity, set `SpawnedBy` again and enable it. The baker adds `PrefabTargets`, which remembers the prefab's own Target and Custom. An entity made in code needs that component too, or it keeps the Target and Custom of its last use.
 
-With tl's rewind, name both components once, or the roles don't go back in time: `buffer.Keep<Targets>().Keep<SpawnedBy>();`
+With tl's rewind, call this once when you create the buffer, or the roles don't go back in time: `buffer.KeepTargets();`
 
 A system keeps a `TargetLookup`, created with `new TargetLookup(ref state)` in `OnCreate` and refreshed with `Update(ref state)` in `OnUpdate`. `lookup.TryGet(self, TargetRole.Target, out var found)` also checks that the entity still exists. It looks at most 16 levels up from a part.
 
-One difference: a GameObject looks at its parent now, so an object moved under someone else becomes their part. An entity keeps the whole it was baked with.
+To pick something up in a job, set and enable `AttachTo` on it, with the holder and a grip name. An empty holder drops it. It takes effect at the next linking moment. `Parts.Attach` and `Parts.Detach` do it at once on the main thread. This changes who the thing belongs to. It doesn't parent its transform.
+
+One difference: a GameObject looks at its parent now, so an object moved under someone else becomes their part. An entity stays with its whole until `AttachTo` changes it.
 
 ## Folders
 
@@ -82,7 +118,10 @@ One difference: a GameObject looks at its parent now, so an object moved under s
 | `Tl.Target` | the roles, the GameObject component and `Spawn` |
 | `Tl.Target.Entities` | `Targets`, `TargetLookup` and the linking systems, only when Entities is installed |
 | `Tl.Target.Authoring` | the baker, only when Entities is installed |
-| `Tl.Target.Tests`, `Tl.Target.Entities.Tests`, `Tl.Target.Authoring.Tests` | the tests |
+| `Tl.Target.Editor` | the route picker and the numbers of names |
+| `Tl.Target.Clips` | the clips, only when tl is installed |
+| `Tl.Target.Clips.Entities`, `Tl.Target.Clips.GameObject`, `Tl.Target.Clips.Editor` | what runs and shows the clips |
+| the folders that end in `Tests` | the tests |
 | `Checks~` | runs most of those tests without Unity |
 
 ## Tests
@@ -90,8 +129,9 @@ One difference: a GameObject looks at its parent now, so an object moved under s
 ```sh
 git clone https://github.com/IAFahim/tl.git ../tl
 bash Checks~/run.sh ../tl
+bash Checks~/clips.sh ../tl
 ```
 
-This uses tl's small copy of Unity's API. It leaves out `Spawn` and the baker, and it does not check Burst or Unity itself.
+This uses tl's small copy of Unity's API. It leaves out `Spawn`, the baker, the editor and the GameObject clips, and it does not check Burst or Unity itself.
 
 In Unity, add `com.tl.target` to `testables` in the project's manifest and run both the EditMode and the PlayMode tests.

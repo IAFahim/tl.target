@@ -17,6 +17,17 @@ namespace Tl.Targeting
             TargetRole.Custom => Custom,
             _ => Entity.Null
         };
+
+        public void Store(TargetRole role, Entity entity)
+        {
+            switch (role)
+            {
+                case TargetRole.Owner: Owner = entity; break;
+                case TargetRole.Source: Source = entity; break;
+                case TargetRole.Target: Target = entity; break;
+                case TargetRole.Custom: Custom = entity; break;
+            }
+        }
     }
 
     public struct PartOf : IComponentData

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Tl.Targeting
 {
-    [DisallowMultipleComponent, AddComponentMenu("Tl/Targets")]
+    [ExecuteAlways, DisallowMultipleComponent, AddComponentMenu("Tl/Targets")]
     public sealed class TlTargets : MonoBehaviour
     {
         [Tooltip("Who this object belongs to. An arrow belongs to the archer. Filled in when it is spawned.")]
@@ -49,6 +49,9 @@ namespace Tl.Targeting
         void OnEnable()
         {
             if (Name == null || !Name.IsGlobal) return;
+#if UNITY_EDITOR
+            if (UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(gameObject.scene)) return;
+#endif
             if (globals.TryGetValue(Name.Step, out var other) && other != this && IsThere(other.gameObject, true))
                 Debug.LogError($"Tl Targets: {name} and {other.name} both have the global name {Name.name}. Routes find {other.name}.", this);
             else globals[Name.Step] = this;
@@ -204,7 +207,7 @@ namespace Tl.Targeting
 
         static bool IsThere(GameObject named, bool andActive) => named != null && (!andActive || named.activeInHierarchy);
 
-        static bool IsUntargetable(GameObject found)
+        public static bool IsUntargetable(GameObject found)
         {
             for (var part = found.GetComponent<TlTargets>(); part != null; part = part.Whole)
                 if (part.Untargetable) return true;
@@ -213,7 +216,18 @@ namespace Tl.Targeting
 
         static bool WasDestroyed(GameObject named) => named is object && named == null && named.GetEntityId() != default(EntityId);
 
-        GameObject Stored(TargetRole role) => role switch
+        public void Store(TargetRole role, GameObject named)
+        {
+            switch (role)
+            {
+                case TargetRole.Owner: Owner = named; break;
+                case TargetRole.Source: Source = named; break;
+                case TargetRole.Target: Target = named; break;
+                case TargetRole.Custom: Custom = named; break;
+            }
+        }
+
+        public GameObject Stored(TargetRole role) => role switch
         {
             TargetRole.Owner => Owner,
             TargetRole.Source => Source,

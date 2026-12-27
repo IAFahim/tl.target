@@ -34,6 +34,8 @@ namespace Tl.Targeting
             }
         }
 
+        public readonly Route Before(int index) => index >= MostSteps ? this : new Route { Steps = Steps & (1ul << 16 * index) - 1 };
+
         public readonly ushort this[int index] => (ushort)(Steps >> 16 * index);
 
         public readonly bool IsSelf => Steps == 0;
@@ -54,6 +56,10 @@ namespace Tl.Targeting
         }
 
         public static implicit operator Route(TargetRole role) => To(role);
+
+        public static bool operator ==(Route left, Route right) => left.Steps == right.Steps;
+
+        public static bool operator !=(Route left, Route right) => left.Steps != right.Steps;
 
         public readonly bool Equals(Route other) => Steps == other.Steps;
 

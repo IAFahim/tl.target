@@ -20,15 +20,15 @@ namespace Tl.Targeting.Clips.Tests
         EntityManager manager;
         FixedStepSimulationSystemGroup step;
 
-        static unsafe byte[] Raw(MoveToClip value)
+        static unsafe byte[] Raw<T>(T value) where T : unmanaged
         {
-            var bytes = new byte[sizeof(MoveToClip)];
-            fixed (byte* at = bytes) *(MoveToClip*)at = value;
+            var bytes = new byte[sizeof(T)];
+            fixed (byte* at = bytes) *(T*)at = value;
             return bytes;
         }
 
-        static TypedTrack Track(uint start, uint end, MoveToClip clip)
-            => new TypedTrack { Type = typeof(TlNoSettings<MoveToClip>), Clips = { new TypedClip { Type = typeof(MoveToClip), Start = start, End = end, Data = Raw(clip) } } };
+        static TypedTrack Track<T>(uint start, uint end, T clip) where T : unmanaged
+            => new TypedTrack { Type = typeof(TlNoSettings<T>), Clips = { new TypedClip { Type = typeof(T), Start = start, End = end, Data = Raw(clip) } } };
 
         static MoveToClip Go(Route route, Take take = Take.Follow, bool finish = false, Route other = default, float stopAt = 0f)
             => new MoveToClip { To = new Choice { Route = route, Else = other, Take = take }, Speed = 60f, StopAt = stopAt, FinishAtLastPlace = finish };
@@ -297,6 +297,36 @@ namespace Tl.Targeting.Clips.Tests
             Run(5);
 
             Near(place + 5f, 0f, locked);
+        }
+
+        [Test]
+        public void SetTargetChangesTheRoleOnceAndAllReadTheSamePicture()
+        {
+            var swap = new SetTargetClip { To = new Choice { Route = Route.To(TargetRole.Target).Then(TargetRole.Target) }, Role = StoredRole.Target };
+            var clear = new SetTargetClip { To = new Choice { Route = TargetRole.None }, Role = StoredRole.Custom };
+            var help = new SetTargetClip { To = new Choice { Route = TargetRole.Me }, On = TargetRole.Owner, Role = StoredRole.Custom };
+            Play(Timeline("a-swap", 20, false, Track(2, 10, swap)), Timeline("b-clear", 20, false, Track(0, 10, clear)), Timeline("c-help", 20, false, Track(0, 10, help)));
+            Entity a = Mover(1, Entity.Null), b = Mover(1, Entity.Null), c = Mover(1, Entity.Null);
+            manager.SetComponentData(a, new Targets { Target = b });
+            manager.SetComponentData(b, new Targets { Target = c });
+            manager.SetComponentData(c, new Targets { Target = a });
+            var lost = Mover(1, a);
+            var clears = Mover(2, Entity.Null);
+            manager.SetComponentData(clears, new Targets { Custom = a, Target = b });
+            var pet = Mover(3, Entity.Null);
+            manager.SetComponentData(pet, new Targets { Owner = lost });
+
+            Run(2);
+            Assert.AreEqual(b, manager.GetComponentData<Targets>(a).Target);
+            Run(3);
+
+            Assert.AreEqual(c, manager.GetComponentData<Targets>(a).Target);
+            Assert.AreEqual(a, manager.GetComponentData<Targets>(b).Target);
+            Assert.AreEqual(b, manager.GetComponentData<Targets>(c).Target);
+            Assert.AreEqual(b, manager.GetComponentData<Targets>(lost).Target);
+            Assert.AreEqual(Entity.Null, manager.GetComponentData<Targets>(clears).Custom);
+            Assert.AreEqual(b, manager.GetComponentData<Targets>(clears).Target);
+            Assert.AreEqual(pet, manager.GetComponentData<Targets>(lost).Custom);
         }
     }
 }
