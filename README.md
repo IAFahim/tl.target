@@ -119,8 +119,11 @@ With tl's rewind, call this once when you create the buffer, or the roles don't 
 
 A system keeps a `TargetLookup`, created with `new TargetLookup(ref state)` in `OnCreate` and refreshed with `Update(ref state)` in `OnUpdate`. `lookup.TryGet(self, TargetRole.Target, out var found)` also checks that the entity still exists. It looks at most 16 levels up from a part.
 
+<<<<<<< HEAD
 **Follow** remembers its answer. Every object with Targets has a `TargetVersion`, a number that only goes up when its chunk of entities changes. The clip adds up the numbers along its path and looks the target up again only when the sum is different. Nothing has to raise the number by hand: `SetComponentData`, a job, a destroyed object and a rewind are all noticed. In your own system, use `TargetVersions` with a `RouteMemory` in the same way as `MoveToSystem`.
 
+=======
+>>>>>>> origin/main
 To pick something up in a job, set and enable `AttachTo` on it, with the holder and a grip name. An empty holder drops it. It takes effect at the next linking moment. `Parts.Attach` and `Parts.Detach` do it at once on the main thread. The thing then belongs to its holder and is destroyed with it. It doesn't parent its transform. With `KeepTargets`, rewind puts it back in the hand, or takes it out again.
 
 One difference: a GameObject looks at its parent now, so an object moved under someone else becomes their part. An entity stays with its whole until `AttachTo` changes it.
