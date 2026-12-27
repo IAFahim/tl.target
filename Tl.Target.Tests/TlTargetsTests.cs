@@ -152,7 +152,7 @@ namespace Tl.Targeting.Tests
         }
 
         [Test]
-        public void PartUsesTheWholeForWhatItLeavesEmpty()
+        public void PartUsesTheWholeForWhatItLeavesEmptyButNotForWhatItLost()
         {
             var archer = Make("Archer").AddComponent<TlTargets>();
             var hand = Make("Hand");
@@ -174,8 +174,9 @@ namespace Tl.Targeting.Tests
             Assert.AreSame(bow.Target, bear);
 
             Object.DestroyImmediate(bow.Target);
-            Assert.IsTrue(bow.TryGet(TargetRole.Target, out wolf));
-            Assert.AreSame(archer.Target, wolf);
+            Assert.AreEqual(Answer.Lost, bow.Walk(TargetRole.Target, out _));
+            Assert.IsTrue(bow.TryChoose(new Choice { Route = TargetRole.Target, Else = Route.To(TargetRole.Whole).Then(TargetRole.Target) }, out var instead));
+            Assert.AreSame(archer.Target, instead);
         }
 
         [Test]
@@ -231,6 +232,98 @@ namespace Tl.Targeting.Tests
             Assert.AreSame(archer.Target, arrow.Target);
             Assert.AreSame(archer.Custom, arrow.Custom);
             Assert.AreSame(own, seeker.Target);
+        }
+
+        static readonly TargetName Hand = TargetName.Make(1), Leg = TargetName.Make(2), Grip = TargetName.Make(3);
+
+        TlTargets MakePart(string name, TlTargets whole, TargetName called = null)
+        {
+            var part = Make(name).AddComponent<TlTargets>();
+            part.Name = called;
+            if (whole != null) part.transform.SetParent(whole.transform);
+            return part;
+        }
+
+        static GameObject Go(TlTargets self, Route route) => self.TryGet(route, out var found) ? found : null;
+
+        [Test]
+        public void LegFindsItsOwnTargetThePlayersAndTheHands()
+        {
+            var player = MakePart("Player", null);
+            var hand = MakePart("Hand", player, Hand);
+            var leg = MakePart("Leg", player, Leg);
+            var finger = MakePart("Finger", hand);
+            var boss = MakePart("Boss", null);
+            var sword = Make("Sword");
+            var boot = Make("Boot");
+            player.Target = boss.gameObject;
+            boss.Target = player.gameObject;
+            hand.Target = sword;
+            leg.Target = boot;
+
+            Assert.AreSame(boot, Go(leg, TargetRole.Target));
+            Assert.AreSame(boss.gameObject, Go(leg, Route.To(TargetRole.Whole).Then(TargetRole.Target)));
+            Assert.AreSame(sword, Go(leg, Route.To(Hand.Step).Then(TargetRole.Target)));
+            Assert.AreSame(sword, Go(finger, TargetRole.Target));
+            Assert.AreSame(player.gameObject, Go(finger, TargetRole.Whole));
+            Assert.AreSame(player.gameObject, Go(player, Route.To(TargetRole.Target).Then(TargetRole.Target)));
+        }
+
+        [Test]
+        public void PickedUpThingIsFoundInTheGripAndTheNewestWins()
+        {
+            var player = MakePart("Player", null);
+            var hand = MakePart("Hand", player, Hand);
+            var leg = MakePart("Leg", player, Leg);
+            var boss = MakePart("Boss", null);
+            var sword = MakePart("Sword", null);
+            var axe = MakePart("Axe", null);
+            var grip = Route.To(Hand.Step).Then(Grip.Step);
+            Assert.AreEqual(Answer.Empty, leg.Walk(grip, out _));
+
+            Assert.IsTrue(hand.Attach(sword, Grip));
+            Assert.AreSame(sword.gameObject, Go(leg, grip));
+            Assert.AreSame(player.gameObject, sword.Owner);
+            Assert.IsTrue(hand.Attach(axe, Grip));
+            Assert.AreSame(axe.gameObject, Go(leg, grip));
+            axe.gameObject.SetActive(false);
+            Assert.AreSame(sword.gameObject, Go(leg, grip));
+            axe.Detach();
+
+            Assert.IsTrue(boss.Attach(sword, Grip));
+            Assert.AreEqual(Answer.Empty, leg.Walk(grip, out _));
+            Assert.AreSame(sword.gameObject, Go(boss, Route.To(Grip.Step)));
+            Assert.IsFalse(sword.Attach(boss));
+            Assert.IsFalse(sword.Attach(sword));
+        }
+
+        [Test]
+        public void NobodyAimsAtSomethingUntargetable()
+        {
+            var healer = MakePart("Healer", null);
+            var head = MakePart("Head", healer);
+            var tank = MakePart("Tank", null);
+            var boss = MakePart("Boss", null);
+            var pet = MakePart("Pet", null);
+            healer.Target = tank.gameObject;
+            boss.Target = head.gameObject;
+            pet.Owner = healer.gameObject;
+            healer.Untargetable = true;
+
+            Assert.AreEqual(Answer.Lost, boss.Walk(TargetRole.Target, out _));
+            Assert.AreEqual(Answer.Lost, boss.Walk(Route.To(TargetRole.Target).Then(TargetRole.Whole), out _));
+            Assert.AreSame(tank.gameObject, Go(pet, Route.To(TargetRole.Owner).Then(TargetRole.Target)));
+        }
+
+        [Test]
+        public void ElseNeverAnswersYourselfUnlessYouPickMe()
+        {
+            var boss = MakePart("Boss", null);
+
+            Assert.IsFalse(boss.TryChoose(new Choice { Route = TargetRole.Target }, out _));
+            Assert.IsFalse(boss.TryChoose(new Choice { Route = TargetRole.Target, Else = TargetRole.Whole }, out _));
+            Assert.IsTrue(boss.TryChoose(new Choice { Route = TargetRole.Target, Else = TargetRole.Me }, out var me));
+            Assert.AreSame(boss.gameObject, me);
         }
     }
 }

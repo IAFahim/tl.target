@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Entities;
 using UnityEngine;
 
@@ -16,6 +17,10 @@ namespace Tl.Targeting.Authoring
                 Custom = GetEntity(authoring.Custom, TransformUsageFlags.Dynamic)
             };
             AddComponent(entity, targets);
+            AddComponent<Untargetable>(entity);
+            SetComponentEnabled<Untargetable>(entity, authoring.Untargetable);
+            BakeName(entity, authoring);
+            BakeParts(entity, authoring);
             var whole = WholeOf(authoring.gameObject);
             if (whole != null)
             {
@@ -25,6 +30,31 @@ namespace Tl.Targeting.Authoring
             AddComponent(entity, new AimOnSpawn { At = authoring.AimAt });
             AddComponent(entity, new PrefabTargets { Target = targets.Target, Custom = targets.Custom });
             AddComponent(entity, default(SpawnedBy));
+        }
+
+        void BakeName(Entity entity, TlTargets authoring)
+        {
+            var name = DependsOn(authoring.Name);
+            if (name == null) return;
+            if (name.Step == 0) Debug.LogError($"Tl Targets: the name {name.name} has no number yet. Reimport the asset.", name);
+            else if (name.IsGlobal) AddComponent(entity, new GlobalName { Name = name.Step });
+        }
+
+        void BakeParts(Entity entity, TlTargets authoring)
+        {
+            var known = new List<FixedPart>();
+            foreach (var part in GetComponentsInChildren<TlTargets>())
+            {
+                if (part == authoring || WholeOf(part.gameObject) != authoring.gameObject) continue;
+                var name = DependsOn(part.Name);
+                if (name == null || name.Step == 0 || name.IsGlobal) continue;
+                foreach (var other in known)
+                    if (other.Name == name.Step) Debug.LogError($"Tl Targets: {authoring.name} has two parts called {name.name}. Routes find the first one.", part);
+                known.Add(new FixedPart { Is = GetEntity(part, TransformUsageFlags.Dynamic), Name = name.Step });
+            }
+            if (known.Count == 0) return;
+            var baked = AddBuffer<FixedPart>(entity);
+            foreach (var part in known) baked.Add(part);
         }
 
         GameObject WholeOf(GameObject part)

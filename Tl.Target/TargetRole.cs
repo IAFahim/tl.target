@@ -7,6 +7,8 @@ namespace Tl.Targeting
         Owner = 2,
         Source = 3,
         Target = 4,
-        Custom = 5
+        Custom = 5,
+        Whole = 6,
+        Me = 7
     }
 }

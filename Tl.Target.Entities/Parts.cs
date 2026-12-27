@@ -1,0 +1,101 @@
+using Unity.Collections;
+using Unity.Entities;
+
+namespace Tl.Targeting
+{
+    public static class Parts
+    {
+        public static bool Attach(EntityManager manager, Entity thing, Entity holder, ushort name)
+        {
+            if (!manager.Exists(thing) || !manager.Exists(holder) || !CanHold(manager, holder, thing)) return false;
+            Detach(manager, thing);
+            if (manager.HasComponent<Targets>(thing))
+            {
+                var targets = manager.GetComponentData<Targets>(thing);
+                targets.Owner = OwnerOf(manager, holder);
+                manager.SetComponentData(thing, targets);
+            }
+            if (!manager.HasComponent<PartOf>(thing)) manager.AddComponent<PartOf>(thing);
+            manager.SetComponentData(thing, new PartOf { Whole = holder });
+            if (!manager.HasBuffer<AddedPart>(holder)) manager.AddBuffer<AddedPart>(holder);
+            var added = manager.GetBuffer<AddedPart>(holder);
+            for (var i = added.Length - 1; i >= 0; i--)
+                if (!manager.Exists(added[i].Is)) added.RemoveAt(i);
+            added.Add(new AddedPart { Is = thing, Name = name });
+            return true;
+        }
+
+        public static void Detach(EntityManager manager, Entity thing)
+        {
+            if (!manager.Exists(thing) || !manager.HasComponent<PartOf>(thing)) return;
+            var holder = manager.GetComponentData<PartOf>(thing).Whole;
+            manager.SetComponentData(thing, default(PartOf));
+            if (!manager.Exists(holder) || !manager.HasBuffer<AddedPart>(holder)) return;
+            var added = manager.GetBuffer<AddedPart>(holder);
+            for (var i = added.Length - 1; i >= 0; i--)
+                if (added[i].Is == thing) added.RemoveAt(i);
+        }
+
+        static bool CanHold(EntityManager manager, Entity holder, Entity thing)
+        {
+            for (var level = 0; level < RouteWalker.MostLevels; level++)
+            {
+                if (holder == thing) return false;
+                if (!TryGetWhole(manager, holder, out holder)) return true;
+            }
+            return false;
+        }
+
+        static Entity OwnerOf(EntityManager manager, Entity holder)
+        {
+            for (var level = 0; level < RouteWalker.MostLevels; level++)
+            {
+                if (manager.HasComponent<Targets>(holder))
+                {
+                    var owner = manager.GetComponentData<Targets>(holder).Owner;
+                    if (owner != Entity.Null) return owner;
+                }
+                if (!TryGetWhole(manager, holder, out var whole)) break;
+                holder = whole;
+            }
+            return holder;
+        }
+
+        static bool TryGetWhole(EntityManager manager, Entity part, out Entity whole)
+        {
+            whole = manager.HasComponent<PartOf>(part) ? manager.GetComponentData<PartOf>(part).Whole : Entity.Null;
+            return manager.Exists(whole);
+        }
+    }
+
+    static class GlobalNames
+    {
+        public static void Refresh(ref SystemState state, EntityQuery named)
+        {
+            var manager = state.EntityManager;
+            var holders = RouteWalker.Holders(ref state);
+            if (holders.IsEmptyIgnoreFilter) manager.AddBuffer<GlobalTarget>(manager.CreateEntity());
+            var holder = holders.GetSingletonEntity();
+            var carriers = named.ToEntityArray(Allocator.Temp);
+            var known = manager.GetBuffer<GlobalTarget>(holder, true);
+            foreach (var carrier in carriers)
+            {
+                var name = manager.GetComponentData<GlobalName>(carrier).Name;
+                var at = 0;
+                while (at < known.Length && known[at].Name != name) at++;
+                var isTaken = at < known.Length && manager.Exists(known[at].Is);
+                if (isTaken && (known[at].Is == carrier || known[at].Refused == carrier)) continue;
+                var changed = manager.GetBuffer<GlobalTarget>(holder);
+                if (at == known.Length) changed.Add(new GlobalTarget { Is = carrier, Name = name });
+                else if (!isTaken) changed[at] = new GlobalTarget { Is = carrier, Name = name };
+                else
+                {
+                    changed[at] = new GlobalTarget { Is = known[at].Is, Refused = carrier, Name = name };
+                    UnityEngine.Debug.LogError("Tl Targets: two objects have the same global name. Routes find the first one.");
+                }
+                known = manager.GetBuffer<GlobalTarget>(holder, true);
+            }
+            carriers.Dispose();
+        }
+    }
+}

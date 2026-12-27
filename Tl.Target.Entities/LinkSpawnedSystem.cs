@@ -52,38 +52,58 @@ namespace Tl.Targeting
     struct SpawnLinker
     {
         EntityQuery justSpawned;
+        EntityQuery toAttach;
+        EntityQuery named;
         ComponentLookup<Targets> targets;
         ComponentLookup<SpawnedBy> spawnedBy;
-        ComponentLookup<PartOf> parts;
         ComponentLookup<AimOnSpawn> aims;
         ComponentLookup<PrefabTargets> prefabs;
-        EntityStorageInfoLookup alive;
+        RouteWalker walker;
 
         public SpawnLinker(ref SystemState state)
         {
             justSpawned = new EntityQueryBuilder(Allocator.Temp).WithAllRW<Targets>().WithAllRW<SpawnedBy>().Build(ref state);
+            toAttach = new EntityQueryBuilder(Allocator.Temp).WithAllRW<AttachTo>().Build(ref state);
+            named = new EntityQueryBuilder(Allocator.Temp).WithAll<GlobalName>().Build(ref state);
             targets = state.GetComponentLookup<Targets>(false);
             spawnedBy = state.GetComponentLookup<SpawnedBy>(false);
-            parts = state.GetComponentLookup<PartOf>(true);
             aims = state.GetComponentLookup<AimOnSpawn>(true);
             prefabs = state.GetComponentLookup<PrefabTargets>(true);
-            alive = state.GetEntityStorageInfoLookup();
-            state.RequireForUpdate(justSpawned);
+            walker = new RouteWalker(ref state);
         }
 
         public void LinkAll(ref SystemState state)
         {
-            if (justSpawned.IsEmpty) return;
+            if (!named.IsEmptyIgnoreFilter) GlobalNames.Refresh(ref state, named);
+            if (!justSpawned.IsEmpty) LinkSpawned(ref state);
+            if (!toAttach.IsEmpty) AttachAll(ref state);
+        }
+
+        void LinkSpawned(ref SystemState state)
+        {
             state.CompleteDependency();
             targets.Update(ref state);
             spawnedBy.Update(ref state);
-            parts.Update(ref state);
             aims.Update(ref state);
             prefabs.Update(ref state);
-            alive.Update(ref state);
+            walker.Update(ref state);
             var spawned = justSpawned.ToEntityArray(Allocator.TempJob);
-            new LinkJob { Spawned = spawned, Targets = targets, SpawnedBy = spawnedBy, Parts = parts, Aims = aims, Prefabs = prefabs, Alive = alive }.Run();
+            new LinkJob { Spawned = spawned, Targets = targets, SpawnedBy = spawnedBy, Aims = aims, Prefabs = prefabs, Walker = walker }.Run();
             spawned.Dispose();
+        }
+
+        void AttachAll(ref SystemState state)
+        {
+            var manager = state.EntityManager;
+            var things = toAttach.ToEntityArray(Allocator.Temp);
+            foreach (var thing in things)
+            {
+                var to = manager.GetComponentData<AttachTo>(thing);
+                manager.SetComponentEnabled<AttachTo>(thing, false);
+                if (to.Holder == Entity.Null) Parts.Detach(manager, thing);
+                else Parts.Attach(manager, thing, to.Holder, to.Name);
+            }
+            things.Dispose();
         }
 
         [BurstCompile]
@@ -92,10 +112,9 @@ namespace Tl.Targeting
             [ReadOnly] public NativeArray<Entity> Spawned;
             public ComponentLookup<Targets> Targets;
             public ComponentLookup<SpawnedBy> SpawnedBy;
-            [ReadOnly] public ComponentLookup<PartOf> Parts;
             [ReadOnly] public ComponentLookup<AimOnSpawn> Aims;
             [ReadOnly] public ComponentLookup<PrefabTargets> Prefabs;
-            [ReadOnly] public EntityStorageInfoLookup Alive;
+            public RouteWalker Walker;
 
             public void Execute()
             {
@@ -119,47 +138,36 @@ namespace Tl.Targeting
                 }
                 linked.Owner = OwnerOfWhatItSpawns(spawn.Spawner);
                 linked.Source = spawn.Spawner;
-                if (Lives(spawn.NewTarget)) linked.Target = spawn.NewTarget;
-                else if (!Lives(linked.Target))
+                if (Walker.Exists(spawn.NewTarget)) linked.Target = spawn.NewTarget;
+                else if (!Walker.Exists(linked.Target))
                 {
                     var aim = Aims.TryGetComponent(entity, out var chosen) ? chosen.At : TargetRole.Target;
-                    Find(spawn.Spawner, aim, out linked.Target);
+                    Walker.TryGet(in Targets, spawn.Spawner, aim, out linked.Target);
                 }
-                if (!Lives(linked.Custom)) Find(spawn.Spawner, TargetRole.Custom, out linked.Custom);
+                if (!Walker.Exists(linked.Custom)) Walker.TryGet(in Targets, spawn.Spawner, TargetRole.Custom, out linked.Custom);
                 Targets[entity] = linked;
             }
 
             void LinkWholeFirst(Entity spawner)
             {
-                for (var level = 0; level < TargetLookup.MostLevels && Lives(spawner); level++)
+                for (var level = 0; level < RouteWalker.MostLevels && Walker.Exists(spawner); level++)
                 {
-                    if (!Parts.TryGetComponent(spawner, out var partOf) || !Lives(partOf.Whole)) break;
-                    spawner = partOf.Whole;
+                    if (!Walker.TryGetWhole(spawner, out var whole)) break;
+                    spawner = whole;
                 }
-                if (Lives(spawner)) Link(spawner);
+                if (Walker.Exists(spawner)) Link(spawner);
             }
 
             Entity OwnerOfWhatItSpawns(Entity spawner)
             {
-                var gone = Entity.Null;
-                var part = spawner;
-                for (var level = 0; level <= TargetLookup.MostLevels && Lives(part); level++)
+                for (var level = 0; level <= RouteWalker.MostLevels && Walker.Exists(spawner); level++)
                 {
-                    if (Targets.TryGetComponent(part, out var stored) && stored.Owner != Entity.Null)
-                    {
-                        if (Lives(stored.Owner)) return stored.Owner;
-                        if (gone == Entity.Null) gone = stored.Owner;
-                    }
-                    if (!Parts.TryGetComponent(part, out var partOf) || partOf.Whole == Entity.Null) break;
-                    part = partOf.Whole;
+                    if (Targets.TryGetComponent(spawner, out var stored) && stored.Owner != Entity.Null) return stored.Owner;
+                    if (!Walker.TryGetWhole(spawner, out var whole)) break;
+                    spawner = whole;
                 }
-                return gone != Entity.Null ? gone : part;
+                return spawner;
             }
-
-            bool Lives(Entity entity) => TargetLookup.Lives(in Alive, entity);
-
-            bool Find(Entity self, TargetRole role, out Entity found)
-                => TargetLookup.TryGet(in Targets, in Parts, in Alive, self, role, out found);
         }
     }
 }

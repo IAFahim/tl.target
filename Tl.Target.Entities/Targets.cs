@@ -24,6 +24,43 @@ namespace Tl.Targeting
         public Entity Whole;
     }
 
+    [InternalBufferCapacity(0)]
+    public struct FixedPart : IBufferElementData
+    {
+        public Entity Is;
+        public ushort Name;
+    }
+
+    [InternalBufferCapacity(0)]
+    public struct AddedPart : IBufferElementData
+    {
+        public Entity Is;
+        public ushort Name;
+    }
+
+    public struct AttachTo : IComponentData, IEnableableComponent
+    {
+        public Entity Holder;
+        public ushort Name;
+    }
+
+    public struct Untargetable : IComponentData, IEnableableComponent
+    {
+    }
+
+    public struct GlobalName : IComponentData
+    {
+        public ushort Name;
+    }
+
+    [InternalBufferCapacity(0)]
+    public struct GlobalTarget : IBufferElementData
+    {
+        public Entity Is;
+        public Entity Refused;
+        public ushort Name;
+    }
+
     public struct AimOnSpawn : IComponentData
     {
         public TargetRole At;

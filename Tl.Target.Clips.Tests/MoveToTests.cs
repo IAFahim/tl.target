@@ -1,0 +1,302 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using Tl.Gen.Tlb;
+using Tl.Unity;
+using Unity.Core;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+
+namespace Tl.Targeting.Clips.Tests
+{
+    public sealed class MoveToTests
+    {
+        const float Tick = 1f / 60f;
+
+        TlLibrary library;
+        World world;
+        EntityManager manager;
+        FixedStepSimulationSystemGroup step;
+
+        static unsafe byte[] Raw(MoveToClip value)
+        {
+            var bytes = new byte[sizeof(MoveToClip)];
+            fixed (byte* at = bytes) *(MoveToClip*)at = value;
+            return bytes;
+        }
+
+        static TypedTrack Track(uint start, uint end, MoveToClip clip)
+            => new TypedTrack { Type = typeof(TlNoSettings<MoveToClip>), Clips = { new TypedClip { Type = typeof(MoveToClip), Start = start, End = end, Data = Raw(clip) } } };
+
+        static MoveToClip Go(Route route, Take take = Take.Follow, bool finish = false, Route other = default, float stopAt = 0f)
+            => new MoveToClip { To = new Choice { Route = route, Else = other, Take = take }, Speed = 60f, StopAt = stopAt, FinishAtLastPlace = finish };
+
+        void Play(params TypedTimeline[] timelines)
+        {
+            var manifest = LibraryBake.Manifest(timelines.Select(x => x.Name).ToList(), new List<string>(), 60);
+            var kinds = LibraryBake.Kinds(new[] { typeof(MoveToKind).Assembly });
+            var parts = new List<LibraryPart>();
+            foreach (var timeline in timelines)
+            {
+                var tlb = LibraryBake.BakeTyped(timeline, manifest);
+                parts.Add(new LibraryPart { Name = timeline.Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(timeline.Name, tlb, kinds) });
+            }
+            library = TlLibrary.FromBytes(LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default));
+            world = new World("MoveTo");
+            manager = world.EntityManager;
+            library.Publish(manager);
+            DefaultWorldInitialization.AddSystemsToRootLevelSystemGroups(world, DefaultWorldInitialization.GetAllSystems(WorldSystemFilterFlags.Default).Where(IsNeeded).ToArray());
+            step = world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>();
+            step.RateManager = null;
+        }
+
+        static bool IsNeeded(Type system)
+        {
+            var name = system.IsGenericType ? system.GenericTypeArguments[0].Assembly.GetName().Name : system.Assembly.GetName().Name;
+            return name == "Tl.Unity" || name.StartsWith("Tl.Target") || system.Name.Contains("FixedStep") || system == typeof(BeginSimulationEntityCommandBufferSystem);
+        }
+
+        static TypedTimeline Timeline(string name, uint duration, bool loops, params TypedTrack[] tracks)
+        {
+            var timeline = new TypedTimeline { Name = name, Duration = duration, Loops = loops };
+            timeline.Tracks.AddRange(tracks);
+            return timeline;
+        }
+
+        [TearDown]
+        public void Drop()
+        {
+            world?.Dispose();
+            library?.Dispose();
+            world = null;
+            library = null;
+        }
+
+        Entity Thing(float x, float y = 0f)
+        {
+            var made = manager.CreateEntity(typeof(Targets), typeof(LocalTransform));
+            manager.SetComponentData(made, LocalTransform.FromPosition(new float3(x, y, 0f)));
+            return made;
+        }
+
+        Entity Mover(ushort timeline, Entity target, float x = 0f)
+        {
+            var made = Thing(x);
+            manager.AddComponent<Tl.Unity.Playback>(made);
+            manager.AddComponent<TimelineRequest>(made);
+            manager.AddComponent<TimelinePlaying>(made);
+            manager.SetComponentEnabled<TimelinePlaying>(made, false);
+            manager.SetComponentData(made, new Targets { Target = target });
+            Ask(made, TimelineRequest.Start(0, timeline, 0));
+            return made;
+        }
+
+        void Ask(Entity mover, TimelineRequest request) => manager.GetBuffer<TimelineRequest>(mover).Add(request);
+
+        void Run(int ticks)
+        {
+            for (var i = 0; i < ticks; i++)
+            {
+                world.SetTime(new TimeData(world.Time.ElapsedTime + Tick, Tick));
+                step.Update();
+            }
+            manager.CompleteAllTrackedJobs();
+        }
+
+        float3 Where(Entity thing) => manager.GetComponentData<LocalTransform>(thing).Position;
+
+        void Near(float x, float y, Entity thing)
+        {
+            Assert.AreEqual(x, Where(thing).x, 1e-3f, "x");
+            Assert.AreEqual(y, Where(thing).y, 1e-3f, "y");
+        }
+
+        [Test]
+        public void MovesToWhoeverIsTheTargetAndStopsInFront()
+        {
+            Play(Timeline("chase", 60, false, Track(0, 60, Go(default, stopAt: 2f))));
+            var wolf = Thing(10f);
+            var arrow = Mover(1, wolf);
+
+            Run(5);
+            Near(5f, 0f, arrow);
+            Run(20);
+            Near(8f, 0f, arrow);
+        }
+
+        [Test]
+        public void TwoClipsOnOneObjectEachKeepTheirOwnAnswer()
+        {
+            Play(Timeline("both", 20, false, Track(0, 20, Go(TargetRole.Target)), Track(5, 20, Go(TargetRole.Owner))));
+            var right = Thing(100f);
+            var up = Thing(0f, 100f);
+            var arrow = Mover(1, right);
+            manager.SetComponentData(arrow, new Targets { Target = right, Owner = up });
+
+            Run(5);
+            Near(5f, 0f, arrow);
+            Run(1);
+            Assert.Greater(Where(arrow).y, 0.9f);
+            var runs = manager.GetBuffer<MoveToRun>(arrow);
+            Assert.AreEqual(2, runs.Length);
+            Assert.AreEqual(100f, runs[0].LastPlace.x);
+            Assert.AreEqual(100f, runs[1].LastPlace.y);
+        }
+
+        [Test]
+        public void FollowTurnsToANewTargetAndLockDoesNot()
+        {
+            Play(Timeline("follow", 60, false, Track(0, 60, Go(TargetRole.Target))), Timeline("lock", 60, false, Track(0, 60, Go(TargetRole.Target, Take.Lock))));
+            var wolf = Thing(100f);
+            var bear = Thing(-100f);
+            var follower = Mover(1, wolf);
+            var locked = Mover(2, wolf);
+            Run(5);
+            manager.SetComponentData(follower, new Targets { Target = bear });
+            manager.SetComponentData(locked, new Targets { Target = bear });
+
+            Run(5);
+
+            Near(0f, 0f, follower);
+            Near(10f, 0f, locked);
+            manager.DestroyEntity(wolf);
+            Run(5);
+            Near(10f, 0f, locked);
+        }
+
+        [Test]
+        public void LockWaitsWhileItsTargetHidesAndPicksAgainOnTheNextLap()
+        {
+            Play(Timeline("lock", 10, true, Track(0, 10, Go(TargetRole.Target, Take.Lock))));
+            var wolf = Thing(100f);
+            var bear = Thing(-100f);
+            var locked = Mover(1, wolf);
+            Run(3);
+            manager.AddComponent<Untargetable>(wolf);
+            manager.SetComponentData(locked, new Targets { Target = bear });
+
+            Run(3);
+            Near(3f, 0f, locked);
+            manager.SetComponentEnabled<Untargetable>(wolf, false);
+            Run(4);
+            Near(7f, 0f, locked);
+            Run(10);
+            Near(-3f, 0f, locked);
+        }
+
+        [Test]
+        public void NobodyMeansStandStillOrFinishAtTheLastPlace()
+        {
+            Play(Timeline("a-stop", 60, false, Track(0, 60, Go(TargetRole.Target))), Timeline("b-finish", 60, false, Track(0, 60, Go(TargetRole.Target, finish: true))));
+            var wolf = Thing(20f);
+            var stops = Mover(1, wolf);
+            var finishes = Mover(2, wolf);
+            Run(5);
+            manager.DestroyEntity(wolf);
+
+            Run(30);
+
+            Near(5f, 0f, stops);
+            Near(20f, 0f, finishes);
+        }
+
+        [Test]
+        public void ElseIsUsedWhenTheTargetIsGone()
+        {
+            Play(Timeline("else", 60, false, Track(0, 60, Go(TargetRole.Target, other: TargetRole.Owner))));
+            var wolf = Thing(100f);
+            var home = Thing(0f, 100f);
+            var dog = Mover(1, wolf);
+            manager.SetComponentData(dog, new Targets { Target = wolf, Owner = home });
+            manager.DestroyEntity(wolf);
+
+            Run(5);
+
+            Near(0f, 5f, dog);
+        }
+
+        [Test]
+        public void LegMovesInTheSpaceOfItsTurnedAndScaledParent()
+        {
+            Play(Timeline("kick", 60, false, Track(0, 60, Go(Route.To(TargetRole.Whole).Then(TargetRole.Target)))));
+            var player = Thing(10f);
+            manager.SetComponentData(player, new LocalTransform { Position = new float3(10f, 0f, 0f), Rotation = new quaternion(0f, 0f, math.sin(math.PI / 4f), math.cos(math.PI / 4f)), Scale = 2f });
+            var boss = Thing(10f, 100f);
+            manager.SetComponentData(player, new Targets { Target = boss });
+            var leg = Mover(1, Entity.Null);
+            manager.AddComponentData(leg, new PartOf { Whole = player });
+            manager.AddComponentData(leg, new Parent { Value = player });
+
+            Run(4);
+
+            Near(2f, 0f, leg);
+        }
+
+        [Test]
+        public void NothingChasesItselfOrWhatItHolds()
+        {
+            Play(Timeline("a-self", 60, false, Track(0, 60, Go(TargetRole.Me))), Timeline("b-held", 60, false, Track(0, 60, Go(TargetRole.Target))));
+            var self = Mover(1, Entity.Null);
+            var sword = Thing(3f);
+            var holder = Mover(2, sword);
+            manager.AddComponentData(sword, new Parent { Value = holder });
+
+            Run(10);
+
+            Near(0f, 0f, self);
+            Near(0f, 0f, holder);
+        }
+
+        [Test]
+        public void SpeedPauseAndBackwardFollowTheTimeline()
+        {
+            Play(Timeline("chase", 200, false, Track(0, 200, Go(TargetRole.Target, Take.Lock))));
+            var wolf = Thing(1000f);
+            var bear = Thing(-1000f);
+            var arrow = Mover(1, wolf);
+            Run(4);
+            manager.SetComponentData(arrow, new Targets { Target = bear });
+            Ask(arrow, TimelineRequest.Pause(0, 1));
+            Run(5);
+            Near(4f, 0f, arrow);
+            Ask(arrow, TimelineRequest.Resume(0, 1));
+            Run(1);
+            var resumed = Where(arrow).x;
+            Assert.GreaterOrEqual(resumed, 4f);
+            manager.GetBuffer<TimelineRequest>(arrow).SetSpeed(1, 32);
+            Run(10);
+            Assert.AreEqual(resumed + 20f, Where(arrow).x, 1.001f);
+            manager.GetBuffer<TimelineRequest>(arrow).Reverse(1, true);
+            var turned = Where(arrow).x;
+            Run(5);
+            Assert.AreEqual(turned, Where(arrow).x, 2.001f);
+        }
+
+        [Test]
+        public void RewindBringsBackTheTargetTheLockAndThePlace()
+        {
+            Play(Timeline("lock", 200, false, Track(0, 200, Go(TargetRole.Target, Take.Lock))));
+            var wolf = Thing(1000f);
+            var bear = Thing(-1000f);
+            var locked = Mover(1, wolf);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(10);
+            var tick = buffer.Now;
+            var place = Where(locked).x;
+            Run(5);
+            manager.SetComponentData(locked, new Targets { Target = bear });
+            Ask(locked, TimelineRequest.Start(0, 1, 0));
+            Run(30);
+
+            Assert.IsTrue(buffer.GoTo(manager, tick));
+            buffer.Resume(manager);
+            Assert.AreEqual(place, Where(locked).x);
+            Assert.AreEqual(wolf, manager.GetComponentData<Targets>(locked).Target);
+            Run(5);
+
+            Near(place + 5f, 0f, locked);
+        }
+    }
+}
