@@ -22,6 +22,7 @@ namespace Tl.Targeting
             for (var i = added.Length - 1; i >= 0; i--)
                 if (!manager.Exists(added[i].Is)) added.RemoveAt(i);
             added.Add(new AddedPart { Is = thing, Name = name });
+            Carry(manager, thing, holder);
             return true;
         }
 
@@ -29,11 +30,77 @@ namespace Tl.Targeting
         {
             if (!manager.Exists(thing) || !manager.HasComponent<PartOf>(thing)) return;
             var holder = manager.GetComponentData<PartOf>(thing).Whole;
+            LetGo(manager, thing, holder);
             manager.SetComponentData(thing, default(PartOf));
             if (!manager.Exists(holder) || !manager.HasBuffer<AddedPart>(holder)) return;
             var added = manager.GetBuffer<AddedPart>(holder);
             for (var i = added.Length - 1; i >= 0; i--)
                 if (added[i].Is == thing) added.RemoveAt(i);
+        }
+
+        public static void DropWhatStays(EntityManager manager, Entity dying)
+        {
+            if (!manager.Exists(dying) || !manager.HasBuffer<LinkedEntityGroup>(dying)) return;
+            var staying = new NativeList<Entity>(Allocator.Temp);
+            foreach (var part in WithIt(manager, dying))
+                if (part != dying && manager.Exists(part) && manager.HasComponent<DropOnDeath>(part) && IsHeldOnlyBy(manager, dying, part)) staying.Add(part);
+            foreach (var part in staying) Detach(manager, part);
+            staying.Dispose();
+        }
+
+        static bool IsHeldOnlyBy(EntityManager manager, Entity dying, Entity part)
+        {
+            for (var level = 0; level < RouteWalker.MostLevels; level++)
+            {
+                if (!TryGetWhole(manager, part, out part)) return false;
+                if (part == dying) return true;
+                if (manager.HasComponent<DropOnDeath>(part)) return false;
+            }
+            return false;
+        }
+
+        static void Carry(EntityManager manager, Entity thing, Entity holder)
+        {
+            var withIt = WithIt(manager, thing);
+            for (var level = 0; level <= RouteWalker.MostLevels; level++)
+            {
+                if (!manager.HasBuffer<LinkedEntityGroup>(holder)) manager.AddBuffer<LinkedEntityGroup>(holder).Add(holder);
+                var group = manager.GetBuffer<LinkedEntityGroup>(holder);
+                foreach (var one in withIt) group.Add(one);
+                if (!TryGetWhole(manager, holder, out holder)) break;
+            }
+            withIt.Dispose();
+        }
+
+        static void LetGo(EntityManager manager, Entity thing, Entity holder)
+        {
+            if (!manager.Exists(holder)) return;
+            var withIt = WithIt(manager, thing);
+            for (var level = 0; level <= RouteWalker.MostLevels; level++)
+            {
+                if (manager.HasBuffer<LinkedEntityGroup>(holder)) Remove(manager.GetBuffer<LinkedEntityGroup>(holder), withIt);
+                if (!TryGetWhole(manager, holder, out holder)) break;
+            }
+            withIt.Dispose();
+        }
+
+        static void Remove(DynamicBuffer<LinkedEntityGroup> group, NativeArray<Entity> gone)
+        {
+            for (var i = group.Length - 1; i > 0; i--)
+                foreach (var one in gone)
+                {
+                    if (group[i].Value != one) continue;
+                    group.RemoveAt(i);
+                    break;
+                }
+        }
+
+        static NativeArray<Entity> WithIt(EntityManager manager, Entity thing)
+        {
+            if (manager.HasBuffer<LinkedEntityGroup>(thing)) return manager.GetBuffer<LinkedEntityGroup>(thing, true).Reinterpret<Entity>().ToNativeArray(Allocator.Temp);
+            var alone = new NativeArray<Entity>(1, Allocator.Temp);
+            alone[0] = thing;
+            return alone;
         }
 
         static bool CanHold(EntityManager manager, Entity holder, Entity thing)

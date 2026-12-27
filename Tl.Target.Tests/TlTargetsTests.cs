@@ -299,6 +299,28 @@ namespace Tl.Targeting.Tests
         }
 
         [Test]
+        public void KilledPlayerDropsWhatStaysWithWhatThatHolds()
+        {
+            var player = MakePart("Player", null);
+            var hand = MakePart("Hand", player, Hand);
+            var hat = MakePart("Hat", null);
+            var sword = MakePart("Sword", null);
+            var gem = MakePart("Gem", null);
+            sword.DropOnDeath = true;
+            gem.DropOnDeath = true;
+            player.Attach(hat);
+            hand.Attach(sword, Grip);
+            sword.Attach(gem);
+
+            player.DropWhatStays();
+
+            Assert.IsNull(sword.Whole);
+            Assert.AreSame(sword, gem.Whole);
+            Assert.AreSame(player, hat.Whole);
+            Assert.AreEqual(Answer.Empty, hand.Walk(Route.To(Grip.Step), out _));
+        }
+
+        [Test]
         public void NobodyAimsAtSomethingUntargetable()
         {
             var healer = MakePart("Healer", null);
