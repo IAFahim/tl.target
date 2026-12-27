@@ -13,7 +13,15 @@ A clip or a prefab says **who** it means (Self, Owner, Target) and the game fill
 
 If a role is empty, or its object was destroyed, `TryGet` returns false.
 
-**Status:** the package stands alone for now. tl's Timeline tracks don't have a role dropdown yet, and no clip moves toward a target yet. It has not been opened in Unity: the `.meta` files are missing until that first import, so it can't be installed by Git address yet.
+**Status:** the package stands alone for now. tl's Timeline tracks don't have a role dropdown yet, and no clip moves toward a target yet.
+
+## Install
+
+Package Manager > **+** > **Install package from git URL**. The repository is private, so Git on that computer needs access to it.
+
+```
+https://github.com/IAFahim/tl.target.git#main
+```
 
 ## Normal GameObjects
 
@@ -53,3 +61,5 @@ bash Checks~/run.sh ../tl
 ```
 
 This uses tl's small copy of Unity's API. It does not compile the baker, and it does not check Burst or Unity itself.
+
+In Unity, add `com.tl.target` to `testables` in the project's manifest and run the EditMode tests. The last run was Unity 7.0.0b2 with Entities 6.7.0: 12 of 12 passed. No test bakes a SubScene yet.
