@@ -1,0 +1,9 @@
+{
+  "name": "com.tl.target",
+  "version": "0.1.0",
+  "displayName": "Tl Target",
+  "description": "Roles such as Self, Owner and Target that are looked up while the game runs, so a prefab or a timeline never needs a reference to an object in the scene. Works on normal GameObjects, and on entities when Entities is installed.",
+  "unity": "7000.0",
+  "license": "MIT",
+  "author": { "name": "IAFahim", "url": "https://github.com/IAFahim" }
+}

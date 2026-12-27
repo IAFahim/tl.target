@@ -1,0 +1,20 @@
+{
+  "name": "Tl.Target.Tests",
+  "rootNamespace": "Tl.Targeting.Tests",
+  "references": [
+    "Tl.Target",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false
+}

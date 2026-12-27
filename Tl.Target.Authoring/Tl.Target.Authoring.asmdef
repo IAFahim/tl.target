@@ -1,0 +1,25 @@
+{
+  "name": "Tl.Target.Authoring",
+  "rootNamespace": "Tl.Targeting.Authoring",
+  "references": [
+    "Tl.Target",
+    "Tl.Target.Entities",
+    "Unity.Entities",
+    "Unity.Entities.Hybrid"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "TL_ENTITIES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    }
+  ],
+  "noEngineReferences": false
+}

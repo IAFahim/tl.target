@@ -1,0 +1,7 @@
+{
+  "name": "Tl.Target",
+  "rootNamespace": "Tl.Targeting",
+  "references": [],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}
