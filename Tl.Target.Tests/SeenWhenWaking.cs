@@ -6,11 +6,13 @@ namespace Tl.Targeting.Tests
     {
         public GameObject OwnerInAwake;
         public GameObject TargetInOnEnable;
+        public Vector3 PositionInAwake;
         public int Awakes;
 
         void Awake()
         {
             Awakes++;
+            PositionInAwake = transform.position;
             TlTargets.TryGet(gameObject, TargetRole.Owner, out OwnerInAwake);
         }
 

@@ -80,12 +80,18 @@ namespace Tl.Targeting.Tests
         {
             var archer = Make("Archer").AddComponent<TlTargets>();
             var folder = Make("Arrows");
-            folder.transform.position = new Vector3(10, 0, 0);
+            folder.transform.SetPositionAndRotation(new Vector3(10, 0, 0), Quaternion.Euler(0, 30, 0));
+            folder.transform.localScale = new Vector3(2, 2, 2);
+            var prefab = MakeArrowWithTip();
+            prefab.transform.localScale = new Vector3(1, 3, 1);
 
-            var arrow = archer.Spawn(MakeArrowWithTip(), new Vector3(1, 2, 3), Quaternion.identity, null, folder.transform);
+            var arrow = archer.Spawn(prefab, new Vector3(1, 2, 3), Quaternion.Euler(0, 90, 0), null, folder.transform);
 
             Assert.AreSame(folder.transform, arrow.transform.parent);
-            Assert.Less(Vector3.Distance(new Vector3(1, 2, 3), arrow.transform.position), 1e-5f);
+            Assert.Less(Vector3.Distance(new Vector3(1, 2, 3), arrow.transform.position), 1e-4f);
+            Assert.Less(Vector3.Distance(new Vector3(1, 2, 3), arrow.GetComponent<SeenWhenWaking>().PositionInAwake), 1e-4f);
+            Assert.Less(Quaternion.Angle(Quaternion.Euler(0, 90, 0), arrow.transform.rotation), 0.1f);
+            Assert.AreEqual(new Vector3(1, 3, 1), arrow.transform.localScale);
         }
     }
 }

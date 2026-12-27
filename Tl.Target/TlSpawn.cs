@@ -14,7 +14,9 @@ namespace Tl.Targeting
             {
                 var spawned = Object.Instantiate(prefab, position, rotation, asleep.transform);
                 spawned.SpawnedBy(spawner, newTarget);
-                spawned.transform.SetParent(parent, true);
+                if (parent != null)
+                    spawned.transform.SetLocalPositionAndRotation(parent.InverseTransformPoint(position), Quaternion.Inverse(parent.rotation) * rotation);
+                spawned.transform.SetParent(parent, false);
                 return spawned;
             }
             finally
