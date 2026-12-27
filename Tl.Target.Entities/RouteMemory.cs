@@ -21,8 +21,8 @@ namespace Tl.Targeting
         Entity fourth;
         internal Entity Found;
         internal Route Route;
-        internal uint Sum;
-        internal byte Count;
+        public uint Sum;
+        public byte Count;
 
         internal readonly Entity this[int index] => index switch
         {
