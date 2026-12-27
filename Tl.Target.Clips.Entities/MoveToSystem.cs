@@ -11,6 +11,7 @@ namespace Tl.Targeting.Clips
     public struct MoveToRun : IBufferElementData
     {
         public Entity Held;
+        public RouteMemory Memory;
         public float3 LastPlace;
         public float3 Step;
         public ushort Track;
@@ -34,6 +35,7 @@ namespace Tl.Targeting.Clips
         EntityQuery withoutRuns;
         EntityQuery movers;
         TargetLookup lookup;
+        TargetVersions versions;
         ComponentLookup<PartOf> parts;
         ComponentLookup<LocalTransform> places;
         ComponentLookup<LocalToWorld> stills;
@@ -49,6 +51,7 @@ namespace Tl.Targeting.Clips
             withoutRuns = new EntityQueryBuilder(Allocator.Temp).WithAll<MoveToNow, LocalTransform>().WithNone<MoveToRun>().Build(ref state);
             movers = new EntityQueryBuilder(Allocator.Temp).WithAll<MoveToNow>().WithAllRW<LocalTransform, MoveToRun>().Build(ref state);
             lookup = new TargetLookup(ref state);
+            versions = new TargetVersions(ref state);
             parts = state.GetComponentLookup<PartOf>(true);
             places = state.GetComponentLookup<LocalTransform>(true);
             stills = state.GetComponentLookup<LocalToWorld>(true);
@@ -64,6 +67,7 @@ namespace Tl.Targeting.Clips
         {
             if (!withoutRuns.IsEmptyIgnoreFilter) state.EntityManager.AddComponent<MoveToRun>(withoutRuns);
             if (movers.IsEmptyIgnoreFilter) return;
+            versions.AddMissing(ref state);
             lookup.Update(ref state);
             parts.Update(ref state);
             places.Update(ref state);
@@ -73,6 +77,7 @@ namespace Tl.Targeting.Clips
             transforms.Update(ref state);
             runs.Update(ref state);
             entities.Update(ref state);
+            state.Dependency = versions.RaiseChanged(ref state, state.Dependency);
             state.Dependency = new DecideJob
             {
                 Lookup = lookup,
@@ -164,7 +169,7 @@ namespace Tl.Targeting.Clips
             bool TryFind(Entity self, in MoveToOrder order, ref MoveToRun run, out Entity target)
             {
                 target = Entity.Null;
-                if (order.Take == Take.Follow) return Lookup.TryChoose(self, order.Choice, out target);
+                if (order.Take == Take.Follow) return Lookup.TryChoose(self, order.Choice, ref run.Memory, out target);
                 if (run.Holding == Holding.Nobody && Lookup.TryChoose(self, order.Choice, out run.Held)) run.Holding = Holding.Someone;
                 if (run.Holding != Holding.Someone) return false;
                 if (!Lookup.Lives(run.Held))

@@ -428,6 +428,31 @@ namespace Tl.Targeting.Clips.Tests
         }
 
         [Test]
+        public void FollowNoticesARewindAndADifferentChoiceAfterIt()
+        {
+            Play(Timeline("follow", 200, false, Track(0, 200, Go(TargetRole.Target))));
+            Entity wolf = Thing(1000f), bear = Thing(-1000f), above = Thing(0f, 1000f);
+            var mover = Mover(1, wolf);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(10);
+            var tick = buffer.Now;
+            var place = Where(mover);
+            manager.SetComponentData(mover, new Targets { Target = bear });
+            Run(5);
+            Assert.Less(Where(mover).x, place.x);
+
+            buffer.Rewind(manager, tick);
+            Assert.AreEqual(place.x, Where(mover).x);
+            manager.SetComponentData(mover, new Targets { Target = above });
+            Run(5);
+
+            Assert.Greater(Where(mover).y, place.y + 1f);
+            buffer.Rewind(manager, tick);
+            Run(5);
+            Near(place.x + 5f, 0f, mover);
+        }
+
+        [Test]
         public void SetTargetChangesTheRoleOnceAndAllReadTheSamePicture()
         {
             var swap = new SetTargetClip { To = new Choice { Route = Route.To(TargetRole.Target).Then(TargetRole.Target) }, Role = StoredRole.Target };
