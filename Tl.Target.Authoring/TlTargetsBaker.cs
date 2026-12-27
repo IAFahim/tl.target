@@ -17,6 +17,7 @@ namespace Tl.Targeting.Authoring
                 Custom = GetEntity(authoring.Custom, TransformUsageFlags.Dynamic)
             };
             AddComponent(entity, targets);
+            AddComponent<TargetVersion>(entity);
             AddComponent<Untargetable>(entity);
             SetComponentEnabled<Untargetable>(entity, authoring.Untargetable);
             if (authoring.DropOnDeath) AddComponent<DropOnDeath>(entity);

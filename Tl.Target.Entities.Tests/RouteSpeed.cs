@@ -13,23 +13,16 @@ namespace Tl.Targeting.Tests
         public Entity Value;
     }
 
-    public struct TargetVersion : IComponentData
-    {
-        public uint Value;
-    }
-
     public struct RememberedPath : IComponentData
     {
-        public Entity Whole;
-        public Entity Target;
-        public uint Sum;
+        public RouteMemory Memory;
     }
 
     public enum FindBy
     {
         Walking,
-        Versions,
-        VersionsAndAlive
+        Remembering,
+        RememberingWhileAllChanges
     }
 
     public struct RouteSpeedMode : IComponentData
@@ -45,35 +38,35 @@ namespace Tl.Targeting.Tests
         EntityTypeHandle entities;
         ComponentTypeHandle<RouteFound> found;
         ComponentTypeHandle<RememberedPath> paths;
-        ComponentTypeHandle<TargetVersion> own;
-        ComponentLookup<TargetVersion> versions;
+        TargetVersions versions;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
-            askers = new EntityQueryBuilder(Allocator.Temp).WithAllRW<RouteFound>().WithAll<RememberedPath, TargetVersion>().Build(ref state);
+            askers = new EntityQueryBuilder(Allocator.Temp).WithAllRW<RouteFound, RememberedPath>().Build(ref state);
             lookup = new TargetLookup(ref state);
+            versions = new TargetVersions(ref state);
             entities = state.GetEntityTypeHandle();
             found = state.GetComponentTypeHandle<RouteFound>(false);
-            paths = state.GetComponentTypeHandle<RememberedPath>(true);
-            own = state.GetComponentTypeHandle<TargetVersion>(true);
-            versions = state.GetComponentLookup<TargetVersion>(true);
+            paths = state.GetComponentTypeHandle<RememberedPath>(false);
         }
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            versions.AddMissing(ref state);
             lookup.Update(ref state);
             entities.Update(ref state);
             found.Update(ref state);
             paths.Update(ref state);
-            own.Update(ref state);
-            versions.Update(ref state);
-            var by = SystemAPI.GetSingleton<RouteSpeedMode>().By;
-            if (by == FindBy.Walking)
-                state.Dependency = new WalkJob { Lookup = lookup, Entities = entities, Found = found, Route = Route.To(TargetRole.Whole).Then(TargetRole.Target) }.Schedule(askers, state.Dependency);
+            var choice = new Choice { Route = Route.To(TargetRole.Whole).Then(TargetRole.Target) };
+            if (SystemAPI.GetSingleton<RouteSpeedMode>().By == FindBy.Walking)
+                state.Dependency = new WalkJob { Lookup = lookup, Entities = entities, Found = found, Choice = choice }.Schedule(askers, state.Dependency);
             else
-                state.Dependency = new CheckJob { Lookup = lookup, Paths = paths, Own = own, Versions = versions, Found = found, ChecksWhole = by == FindBy.VersionsAndAlive }.Schedule(askers, state.Dependency);
+            {
+                state.Dependency = versions.RaiseChanged(ref state, state.Dependency);
+                state.Dependency = new RememberJob { Lookup = lookup, Entities = entities, Paths = paths, Found = found, Choice = choice }.Schedule(askers, state.Dependency);
+            }
             state.CompleteDependency();
         }
 
@@ -83,7 +76,7 @@ namespace Tl.Targeting.Tests
             [ReadOnly] public TargetLookup Lookup;
             [ReadOnly] public EntityTypeHandle Entities;
             public ComponentTypeHandle<RouteFound> Found;
-            public Route Route;
+            public Choice Choice;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
@@ -91,33 +84,30 @@ namespace Tl.Targeting.Tests
                 var found = chunk.GetNativeArray(ref Found);
                 for (var row = 0; row < chunk.Count; row++)
                 {
-                    Lookup.TryGet(entities[row], Route, out var target);
+                    Lookup.TryChoose(entities[row], Choice, out var target);
                     found[row] = new RouteFound { Value = target };
                 }
             }
         }
 
         [BurstCompile]
-        struct CheckJob : IJobChunk
+        struct RememberJob : IJobChunk
         {
             [ReadOnly] public TargetLookup Lookup;
-            [ReadOnly] public ComponentTypeHandle<RememberedPath> Paths;
-            [ReadOnly] public ComponentTypeHandle<TargetVersion> Own;
-            [ReadOnly] public ComponentLookup<TargetVersion> Versions;
+            [ReadOnly] public EntityTypeHandle Entities;
+            public ComponentTypeHandle<RememberedPath> Paths;
             public ComponentTypeHandle<RouteFound> Found;
-            public bool ChecksWhole;
+            public Choice Choice;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                var paths = chunk.GetNativeArray(ref Paths);
-                var own = chunk.GetNativeArray(ref Own);
+                var entities = chunk.GetNativeArray(Entities);
+                var paths = chunk.GetNativeArray(ref Paths).AsSpan();
                 var found = chunk.GetNativeArray(ref Found);
                 for (var row = 0; row < chunk.Count; row++)
                 {
-                    var path = paths[row];
-                    var isSame = Versions.TryGetComponent(path.Whole, out var whole) && whole.Value + own[row].Value == path.Sum;
-                    var isGood = isSame && (!ChecksWhole || Lookup.Lives(path.Whole)) && Lookup.Lives(path.Target) && !Lookup.IsUntargetable(path.Target);
-                    found[row] = new RouteFound { Value = isGood ? path.Target : Entity.Null };
+                    Lookup.TryChoose(entities[row], Choice, ref paths[row].Memory, out var target);
+                    found[row] = new RouteFound { Value = target };
                 }
             }
         }
@@ -131,8 +121,8 @@ namespace Tl.Targeting.Tests
             const int Count = 100000;
             using var world = new World("Route speed");
             var manager = world.EntityManager;
-            using var players = manager.CreateEntity(manager.CreateArchetype(typeof(Targets), typeof(TargetVersion), typeof(Untargetable)), Count, Allocator.Temp);
-            using var legs = manager.CreateEntity(manager.CreateArchetype(typeof(Targets), typeof(PartOf), typeof(RouteFound), typeof(TargetVersion), typeof(RememberedPath)), Count, Allocator.Temp);
+            using var players = manager.CreateEntity(manager.CreateArchetype(typeof(Targets), typeof(Untargetable)), Count, Allocator.Temp);
+            using var legs = manager.CreateEntity(manager.CreateArchetype(typeof(Targets), typeof(PartOf), typeof(RouteFound), typeof(RememberedPath)), Count, Allocator.Temp);
             for (var i = 0; i < Count; i++)
             {
                 var target = players[(int)(i * 7919L % Count)];
@@ -140,17 +130,18 @@ namespace Tl.Targeting.Tests
                 manager.SetComponentEnabled<Untargetable>(players[i], false);
                 manager.SetComponentData(player, new Targets { Target = target });
                 manager.SetComponentData(legs[i], new PartOf { Whole = player });
-                manager.SetComponentData(legs[i], new RememberedPath { Whole = player, Target = target });
             }
             var mode = manager.CreateEntity(typeof(RouteSpeedMode));
             var system = world.CreateSystem<RouteSpeedSystem>();
-            foreach (var by in new[] { FindBy.Walking, FindBy.Versions, FindBy.VersionsAndAlive, FindBy.Walking, FindBy.Versions, FindBy.VersionsAndAlive })
+            foreach (var by in new[] { FindBy.Walking, FindBy.Remembering, FindBy.RememberingWhileAllChanges, FindBy.Walking, FindBy.Remembering, FindBy.RememberingWhileAllChanges })
             {
                 manager.SetComponentData(mode, new RouteSpeedMode { By = by });
                 for (var i = 0; i < 50; i++) system.Update(world.Unmanaged);
                 var times = new double[101];
                 for (var i = 0; i < times.Length; i++)
                 {
+                    if (by == FindBy.RememberingWhileAllChanges)
+                        foreach (var player in players) manager.SetComponentData(player, manager.GetComponentData<Targets>(player));
                     var clock = Stopwatch.StartNew();
                     system.Update(world.Unmanaged);
                     times[i] = clock.Elapsed.TotalMilliseconds;

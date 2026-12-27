@@ -6,10 +6,12 @@ namespace Tl.Targeting
     public struct TargetLookup
     {
         [ReadOnly] ComponentLookup<Targets> targets;
+        [ReadOnly] ComponentLookup<TargetVersion> versions;
         RouteWalker walker;
 
         public TargetLookup(ref SystemState state)
         {
+            versions = state.GetComponentLookup<TargetVersion>(true);
             targets = state.GetComponentLookup<Targets>(true);
             walker = new RouteWalker(ref state);
         }
@@ -17,6 +19,7 @@ namespace Tl.Targeting
         public void Update(ref SystemState state)
         {
             targets.Update(ref state);
+            versions.Update(ref state);
             walker.Update(ref state);
         }
 
@@ -26,11 +29,47 @@ namespace Tl.Targeting
 
         public readonly bool TryChoose(Entity self, Choice choice, out Entity found)
         {
-            if (TryGet(self, choice.First, out found)) return true;
+            return TryGet(self, choice.First, out found) || TryElse(self, choice, out found);
+        }
+
+        readonly bool TryElse(Entity self, Choice choice, out Entity found)
+        {
+            found = Entity.Null;
             if (choice.Else.IsSelf || !TryGet(self, choice.Else, out found)) return false;
             if (found != self || choice.Else.EndsInMe) return true;
             found = Entity.Null;
             return false;
+        }
+
+        public readonly bool TryChoose(Entity self, Choice choice, ref RouteMemory memory, out Entity found)
+        {
+            if (memory.Count != 0 && memory.Route == choice.First && TrySum(in memory, out var sum) && sum == memory.Sum)
+            {
+                found = memory.Found;
+                return true;
+            }
+            var path = default(Path);
+            if (walker.Walk(in targets, self, choice.First, out found, ref path) == Answer.Found)
+            {
+                memory = path.IsTooHard ? default : path.Memory;
+                memory.Found = found;
+                memory.Route = choice.First;
+                if (memory.Count != 0 && !TrySum(in memory, out memory.Sum)) memory = default;
+                return true;
+            }
+            memory = default;
+            return TryElse(self, choice, out found);
+        }
+
+        readonly bool TrySum(in RouteMemory memory, out uint sum)
+        {
+            sum = 0;
+            for (var i = 0; i < memory.Count; i++)
+            {
+                if (!versions.TryGetComponent(memory[i], out var version)) return false;
+                sum += version.Value;
+            }
+            return true;
         }
 
         public readonly bool Lives(Entity entity) => walker.Lives(entity);
@@ -108,20 +147,35 @@ namespace Tl.Targeting
 
         public readonly Answer Walk(in ComponentLookup<Targets> targets, Entity self, Route route, out Entity found)
         {
+            var path = default(NoPath);
+            return Walk(in targets, self, route, out found, ref path);
+        }
+
+        public readonly Answer Walk<TPath>(in ComponentLookup<Targets> targets, Entity self, Route route, out Entity found, ref TPath path) where TPath : struct, IPath
+        {
             found = self;
             if (!Lives(self)) return Answer.Lost;
+            ReadUp(self, ref path);
             var aimed = false;
             for (var rest = route.Steps; rest != 0; rest >>= 16)
             {
                 var step = (ushort)rest;
                 aimed |= step == (ushort)TargetRole.Target || step == (ushort)TargetRole.Custom;
-                var answer = Hop(in targets, found, step, out found);
+                var answer = Hop(in targets, found, step, out found, ref path);
                 if (answer != Answer.Found) return answer;
+                ReadUp(found, ref path);
             }
             return aimed && found != self && IsUntargetable(found) ? Answer.Lost : Answer.Found;
         }
 
-        readonly Answer Hop(in ComponentLookup<Targets> targets, Entity from, ushort step, out Entity found)
+        readonly void ReadUp<TPath>(Entity entity, ref TPath path) where TPath : struct, IPath
+        {
+            if (!path.IsWanted) return;
+            path.Read(entity);
+            while (TryGetWhole(entity, out entity)) path.Read(entity);
+        }
+
+        readonly Answer Hop<TPath>(in ComponentLookup<Targets> targets, Entity from, ushort step, out Entity found, ref TPath path) where TPath : struct, IPath
         {
             found = from;
             if (step == (ushort)TargetRole.Me) return Answer.Found;
@@ -130,13 +184,17 @@ namespace Tl.Targeting
                 while (TryGetWhole(found, out var above)) found = above;
                 return Answer.Found;
             }
-            if (step >= Route.FirstGlobalName) return Global(step, out found);
+            if (step >= Route.FirstGlobalName)
+            {
+                path.CannotRemember();
+                return Global(step, out found);
+            }
             var part = from;
             while (true)
             {
                 if (step >= Route.FirstName)
                 {
-                    var answer = Named(part, step, from, out found);
+                    var answer = Named(part, step, from, out found, ref path);
                     if (answer != Answer.Empty) return answer;
                 }
                 else
@@ -165,24 +223,29 @@ namespace Tl.Targeting
             return Answer.Empty;
         }
 
-        readonly Answer Named(Entity holder, ushort name, Entity asker, out Entity found)
+        readonly Answer Named<TPath>(Entity holder, ushort name, Entity asker, out Entity found, ref TPath path) where TPath : struct, IPath
         {
             found = Entity.Null;
             var answer = Answer.Empty;
             if (addedParts.TryGetBuffer(holder, out var added))
                 for (var i = added.Length - 1; i >= 0 && answer != Answer.Found; i--)
-                    if (added[i].Name == name) Consider(holder, added[i].Is, asker, ref found, ref answer);
+                    if (added[i].Name == name) Consider(holder, added[i].Is, asker, ref found, ref answer, ref path);
             if (fixedParts.TryGetBuffer(holder, out var baked))
                 for (var i = 0; i < baked.Length && answer != Answer.Found; i++)
-                    if (baked[i].Name == name) Consider(holder, baked[i].Is, asker, ref found, ref answer);
+                    if (baked[i].Name == name) Consider(holder, baked[i].Is, asker, ref found, ref answer, ref path);
             return answer;
         }
 
-        readonly void Consider(Entity holder, Entity part, Entity asker, ref Entity found, ref Answer answer)
+        readonly void Consider<TPath>(Entity holder, Entity part, Entity asker, ref Entity found, ref Answer answer, ref TPath path) where TPath : struct, IPath
         {
             if (part == asker) return;
-            if (Exists(part) && (!TryGetWhole(part, out var whole) || whole != holder)) return;
+            if (Exists(part) && (!TryGetWhole(part, out var whole) || whole != holder))
+            {
+                path.CannotRemember();
+                return;
+            }
             answer = Lives(part) ? Answer.Found : Answer.Lost;
+            if (answer == Answer.Lost) path.CannotRemember();
             found = part;
         }
 
