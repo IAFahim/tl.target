@@ -328,5 +328,102 @@ namespace Tl.Targeting.Clips.Tests
             Assert.AreEqual(b, manager.GetComponentData<Targets>(clears).Target);
             Assert.AreEqual(pet, manager.GetComponentData<Targets>(lost).Custom);
         }
+
+        static readonly global::Unity.Entities.Hash128 Whole = new global::Unity.Entities.Hash128(1u, 2u, 3u, 4u);
+
+        Entity Player(Entity target, params Route[] picks)
+        {
+            var player = Mover(1, target);
+            manager.AddBuffer<TlPickedActor>(player);
+            manager.AddBuffer<TlTimelineSet>(player).Add(new TlTimelineSet { Id = 1 });
+            for (var i = 0; i < picks.Length; i++)
+            {
+                manager.GetBuffer<TlPickedActor>(player).Add(new TlPickedActor { Who = picks[i].Steps, Original = Whole, Slot = 0, Set = i + 1 });
+                manager.GetBuffer<TlTimelineSet>(player).Add(new TlTimelineSet { Id = (ushort)(i + 2) });
+            }
+            return player;
+        }
+
+        void PlayTwoTracks(uint duration = 60)
+            => Play(Timeline("a-self", duration, false, Track(0, duration, Go(TargetRole.Target))), Timeline("b-target", duration, false, Track(0, duration, Go(TargetRole.Owner))));
+
+        [Test]
+        public void OneTimelineMovesSelfAndItsTargetEachWithItsOwnTrack()
+        {
+            PlayTwoTracks();
+            var cave = Thing(-1000f);
+            var wolf = Thing(100f);
+            manager.SetComponentData(wolf, new Targets { Owner = cave });
+            var hunter = Player(wolf, TargetRole.Target);
+
+            Run(10);
+
+            Near(10f, 0f, hunter);
+            Near(90f, 0f, wolf);
+        }
+
+        [Test]
+        public void ATrackStaysWithWhoeverItPickedUntilTheTimelineStartsAgain()
+        {
+            PlayTwoTracks();
+            var cave = Thing(-1000f);
+            Entity wolf = Thing(100f), bear = Thing(200f);
+            manager.SetComponentData(wolf, new Targets { Owner = cave });
+            manager.SetComponentData(bear, new Targets { Owner = cave });
+            var hunter = Player(wolf, TargetRole.Target);
+            Run(10);
+            manager.SetComponentData(hunter, new Targets { Target = bear });
+            Run(10);
+            Near(80f, 0f, wolf);
+            Near(200f, 0f, bear);
+
+            Ask(hunter, new TimelineRequest { Slot = -1, Asset = Whole, Op = RequestOp.Start });
+            Run(10);
+            Near(80f, 0f, wolf);
+            Near(190f, 0f, bear);
+            Ask(hunter, TimelineRequest.Pause(-1, 1));
+            Run(5);
+            Near(190f, 0f, bear);
+            Ask(hunter, TimelineRequest.Resume(-1, 1));
+            Run(5);
+            Near(185f, 0f, bear);
+            Ask(hunter, TimelineRequest.Stop(-1, 1));
+            Run(5);
+
+            Near(185f, 0f, bear);
+        }
+
+        [Test]
+        public void TwoPlayersOnOneTargetStopOnlyTheirOwnTrack()
+        {
+            PlayTwoTracks(600);
+            var cave = Thing(-10000f);
+            var wolf = Thing(1000f);
+            manager.SetComponentData(wolf, new Targets { Owner = cave });
+            Entity first = Player(wolf, TargetRole.Target), second = Player(wolf, TargetRole.Target);
+            Run(10);
+            Near(980f, 0f, wolf);
+
+            Ask(first, TimelineRequest.StopAll(-1));
+            Run(10);
+            Near(970f, 0f, wolf);
+            manager.DestroyEntity(second);
+            Run(10);
+
+            Near(970f, 0f, wolf);
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(second));
+        }
+
+        [Test]
+        public void ATrackThatFindsNobodyPlaysOnNobody()
+        {
+            PlayTwoTracks();
+            var hunter = Player(Entity.Null, TargetRole.Target);
+
+            Run(10);
+
+            Near(0f, 0f, hunter);
+            Assert.AreEqual(0, manager.GetBuffer<TlPickedRun>(hunter).Length);
+        }
     }
 }
