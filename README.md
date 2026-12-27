@@ -17,7 +17,7 @@ If a role is empty, or its object was destroyed, `TryGet` returns false.
 
 ## Install
 
-Package Manager > **+** > **Install package from git URL**. The repository is private, so Git on that computer needs access to it.
+Package Manager > **+** > **Install package from git URL**.
 
 ```
 https://github.com/IAFahim/tl.target.git#main
