@@ -1,0 +1,26 @@
+{
+  "name": "Tl.Target.Clips.Editor",
+  "rootNamespace": "Tl.Targeting.Clips.Editor",
+  "references": [
+    "Tl.Unity.Tracks",
+    "Tl.Target",
+    "Tl.Target.Editor",
+    "Unity.Timeline",
+    "Unity.Timeline.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "TL_TIMELINES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.tl.unity",
+      "expression": "",
+      "define": "TL_TIMELINES"
+    }
+  ],
+  "noEngineReferences": false
+}

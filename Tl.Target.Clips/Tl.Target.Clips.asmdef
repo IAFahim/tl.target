@@ -1,0 +1,25 @@
+{
+  "name": "Tl.Target.Clips",
+  "rootNamespace": "Tl.Targeting.Clips",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Target",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Entities"
+  ],
+  "allowUnsafeCode": true,
+  "autoReferenced": true,
+  "defineConstraints": [
+    "TL_TIMELINES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.tl.unity",
+      "expression": "",
+      "define": "TL_TIMELINES"
+    }
+  ],
+  "noEngineReferences": false
+}

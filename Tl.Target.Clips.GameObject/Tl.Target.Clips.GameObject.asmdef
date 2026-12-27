@@ -1,0 +1,23 @@
+{
+  "name": "Tl.Target.Clips.GameObject",
+  "rootNamespace": "Tl.Targeting.Clips",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Tl.Target",
+    "Tl.Target.Clips"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "TL_TIMELINES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.tl.unity",
+      "expression": "",
+      "define": "TL_TIMELINES"
+    }
+  ],
+  "noEngineReferences": false
+}

@@ -230,7 +230,7 @@ namespace Tl.Targeting.Tests
         }
 
         [Test]
-        public void PartUsesTheWholeForWhatItLeavesEmpty()
+        public void PartUsesTheWholeForWhatItLeavesEmptyButNotForWhatItLost()
         {
             var wolf = Make();
             var archer = Make();
@@ -249,7 +249,7 @@ namespace Tl.Targeting.Tests
             Assert.AreEqual(bear, Find(bow, TargetRole.Target).Found);
 
             manager.DestroyEntity(bear);
-            Assert.AreEqual(wolf, Find(bow, TargetRole.Target).Found);
+            Assert.IsFalse(Find(bow, TargetRole.Target).Ok);
         }
 
         [Test]
