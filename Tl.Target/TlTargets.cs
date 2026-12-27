@@ -5,29 +5,39 @@ namespace Tl.Targeting
     [DisallowMultipleComponent, AddComponentMenu("Tl/Targets")]
     public sealed class TlTargets : MonoBehaviour
     {
-        [Tooltip("Who this object belongs to. An arrow belongs to the archer.")]
+        [Tooltip("Who this object belongs to. An arrow belongs to the archer. Filled in when it is spawned.")]
         public GameObject Owner;
 
-        [Tooltip("What created this object. For an arrow shot from a turret, the turret.")]
+        [Tooltip("What created this object. For an arrow shot from a turret, the turret. Filled in when it is spawned.")]
         public GameObject Source;
 
-        [Tooltip("Who this object is aimed at.")]
+        [Tooltip("Who this object is aimed at. Leave it empty to let Aim At decide when it is spawned.")]
         public GameObject Target;
 
-        [Tooltip("One extra object with a meaning you choose.")]
+        [Tooltip("One extra object with a meaning you choose. Leave it empty to take the spawner's.")]
         public GameObject Custom;
+
+        [Tooltip("Who to aim at when this is spawned, seen from the spawner. Target: whoever the spawner aims at. Self: the spawner. None: nobody.")]
+        public TargetRole AimAt = TargetRole.Target;
+
+        TlTargets Whole => transform.parent != null ? transform.parent.GetComponentInParent<TlTargets>(true) : null;
 
         public bool TryGet(TargetRole role, out GameObject found)
         {
-            found = role switch
+            found = role == TargetRole.Self ? gameObject : null;
+            var part = this;
+            while (found == null)
             {
-                TargetRole.Self => gameObject,
-                TargetRole.Owner => Owner,
-                TargetRole.Source => Source,
-                TargetRole.Target => Target,
-                TargetRole.Custom => Custom,
-                _ => null
-            };
+                found = part.Stored(role);
+                if (found != null) break;
+                var whole = part.Whole;
+                if (whole == null)
+                {
+                    if (part != this && (role == TargetRole.Owner || role == TargetRole.Source)) found = part.gameObject;
+                    break;
+                }
+                part = whole;
+            }
             if (found != null) return true;
             found = null;
             return false;
@@ -48,10 +58,20 @@ namespace Tl.Targeting
 
         public void SpawnedBy(TlTargets spawner, GameObject newTarget = null)
         {
-            Owner = spawner.Owner != null ? spawner.Owner : spawner.gameObject;
+            Owner = spawner.TryGet(TargetRole.Owner, out var owner) ? owner : spawner.gameObject;
             Source = spawner.gameObject;
-            Target = newTarget != null ? newTarget : spawner.Target;
-            Custom = spawner.Custom;
+            if (newTarget != null) Target = newTarget;
+            else if (Target == null && spawner.TryGet(AimAt, out var aimedAt)) Target = aimedAt;
+            if (Custom == null && spawner.TryGet(TargetRole.Custom, out var custom)) Custom = custom;
         }
+
+        GameObject Stored(TargetRole role) => role switch
+        {
+            TargetRole.Owner => Owner,
+            TargetRole.Source => Source,
+            TargetRole.Target => Target,
+            TargetRole.Custom => Custom,
+            _ => null
+        };
     }
 }

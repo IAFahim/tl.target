@@ -6,28 +6,47 @@ namespace Tl.Targeting
     public struct TargetLookup
     {
         [ReadOnly] ComponentLookup<Targets> targets;
+        [ReadOnly] ComponentLookup<PartOf> parts;
         [ReadOnly] EntityStorageInfoLookup alive;
 
         public TargetLookup(ref SystemState state)
         {
             targets = state.GetComponentLookup<Targets>(true);
+            parts = state.GetComponentLookup<PartOf>(true);
             alive = state.GetEntityStorageInfoLookup();
         }
 
         public void Update(ref SystemState state)
         {
             targets.Update(ref state);
+            parts.Update(ref state);
             alive.Update(ref state);
         }
 
         public readonly bool TryGet(Entity self, TargetRole role, out Entity found)
+            => TryGet(in targets, in parts, in alive, self, role, out found);
+
+        internal static bool Lives(in EntityStorageInfoLookup alive, Entity entity)
+            => entity != Entity.Null && alive.Exists(entity);
+
+        internal static bool TryGet(in ComponentLookup<Targets> targets, in ComponentLookup<PartOf> parts, in EntityStorageInfoLookup alive, Entity self, TargetRole role, out Entity found)
         {
-            found = role == TargetRole.Self ? self
-                : targets.TryGetComponent(self, out var stored) ? stored.Get(role, self)
-                : Entity.Null;
-            if (found != Entity.Null && alive.Exists(found)) return true;
-            found = Entity.Null;
-            return false;
+            found = self;
+            if (role == TargetRole.Self) return Lives(in alive, self);
+            var part = self;
+            while (true)
+            {
+                if (targets.TryGetComponent(part, out var stored))
+                {
+                    found = stored.Stored(role);
+                    if (Lives(in alive, found)) return true;
+                }
+                if (!parts.TryGetComponent(part, out var partOf) || !Lives(in alive, partOf.Whole)) break;
+                part = partOf.Whole;
+            }
+            var isPart = part != self;
+            found = isPart && (role == TargetRole.Owner || role == TargetRole.Source) ? part : Entity.Null;
+            return found != Entity.Null;
         }
     }
 }

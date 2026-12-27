@@ -1,6 +1,6 @@
 # tl.target
 
-Job: name who an action is about by role, and turn that role into a live object or entity at runtime. It stores the roles on each object. It does not move anything, own time, or own stats.
+Job: name who an action is about by role, fill the roles in when something is spawned, and turn a role into a live object or entity at runtime. It does not move anything, own time, own stats, or decide when things are created or destroyed.
 
 - It depends on no other library. tl and tl.motion may use it; glue belongs there.
 - `TargetRole.Self` stays 0, so data saved before roles existed keeps acting on its own object. Never renumber a role.

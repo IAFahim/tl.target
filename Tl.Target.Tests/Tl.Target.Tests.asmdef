@@ -3,14 +3,10 @@
   "rootNamespace": "Tl.Targeting.Tests",
   "references": [
     "Tl.Target",
-    "UnityEngine.TestRunner",
-    "UnityEditor.TestRunner"
+    "UnityEngine.TestRunner"
   ],
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS"
-  ],
-  "includePlatforms": [
-    "Editor"
   ],
   "overrideReferences": true,
   "precompiledReferences": [

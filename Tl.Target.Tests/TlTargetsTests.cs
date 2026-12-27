@@ -113,5 +113,85 @@ namespace Tl.Targeting.Tests
             Assert.AreSame(arrow.gameObject, splinter.Source);
             Assert.AreSame(bear, splinter.Target);
         }
+
+        [Test]
+        public void PrefabKeepsWhatItAlreadyNames()
+        {
+            var archer = Make("Archer").AddComponent<TlTargets>();
+            archer.Target = Make("Wolf");
+            archer.Custom = Make("Banner");
+            var arrow = Make("Arrow").AddComponent<TlTargets>();
+            var bear = arrow.Target = Make("Bear");
+            var flag = arrow.Custom = Make("Flag");
+
+            arrow.SpawnedBy(archer);
+
+            Assert.AreSame(bear, arrow.Target);
+            Assert.AreSame(flag, arrow.Custom);
+        }
+
+        [Test]
+        public void AimAtChoosesWhomToAimAtFromTheSpawnersSide()
+        {
+            var archer = Make("Archer").AddComponent<TlTargets>();
+            archer.Owner = Make("Captain");
+            archer.Target = Make("Wolf");
+
+            GameObject Aim(TargetRole role)
+            {
+                var spawned = Make("Spawned").AddComponent<TlTargets>();
+                spawned.AimAt = role;
+                spawned.SpawnedBy(archer);
+                return spawned.Target;
+            }
+
+            Assert.AreSame(archer.Target, Aim(TargetRole.Target));
+            Assert.AreSame(archer.gameObject, Aim(TargetRole.Self));
+            Assert.AreSame(archer.Owner, Aim(TargetRole.Owner));
+            Assert.IsTrue(Aim(TargetRole.None) == null);
+        }
+
+        [Test]
+        public void PartUsesTheWholeForWhatItLeavesEmpty()
+        {
+            var archer = Make("Archer").AddComponent<TlTargets>();
+            var hand = Make("Hand");
+            var bow = Make("Bow").AddComponent<TlTargets>();
+            hand.transform.SetParent(archer.transform);
+            bow.transform.SetParent(hand.transform);
+
+            Assert.IsFalse(bow.TryGet(TargetRole.Target, out _));
+            Assert.IsTrue(bow.TryGet(TargetRole.Owner, out var owner));
+            Assert.AreSame(archer.gameObject, owner);
+            Assert.IsFalse(archer.TryGet(TargetRole.Owner, out _));
+
+            archer.Target = Make("Wolf");
+            Assert.IsTrue(bow.TryGet(TargetRole.Target, out var wolf));
+            Assert.AreSame(archer.Target, wolf);
+
+            bow.Target = Make("Bear");
+            Assert.IsTrue(bow.TryGet(TargetRole.Target, out var bear));
+            Assert.AreSame(bow.Target, bear);
+
+            Object.DestroyImmediate(bow.Target);
+            Assert.IsTrue(bow.TryGet(TargetRole.Target, out wolf));
+            Assert.AreSame(archer.Target, wolf);
+        }
+
+        [Test]
+        public void ArrowShotByAPartBelongsToTheWhole()
+        {
+            var archer = Make("Archer").AddComponent<TlTargets>();
+            archer.Target = Make("Wolf");
+            var bow = Make("Bow").AddComponent<TlTargets>();
+            bow.transform.SetParent(archer.transform);
+            var arrow = Make("Arrow").AddComponent<TlTargets>();
+
+            arrow.SpawnedBy(bow);
+
+            Assert.AreSame(archer.gameObject, arrow.Owner);
+            Assert.AreSame(bow.gameObject, arrow.Source);
+            Assert.AreSame(archer.Target, arrow.Target);
+        }
     }
 }
