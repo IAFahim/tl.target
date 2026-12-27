@@ -28,7 +28,8 @@ namespace Tl.Targeting.Tests
     public enum FindBy
     {
         Walking,
-        Versions
+        Versions,
+        VersionsAndAlive
     }
 
     public struct RouteSpeedMode : IComponentData
@@ -68,10 +69,11 @@ namespace Tl.Targeting.Tests
             paths.Update(ref state);
             own.Update(ref state);
             versions.Update(ref state);
-            if (SystemAPI.GetSingleton<RouteSpeedMode>().By == FindBy.Walking)
+            var by = SystemAPI.GetSingleton<RouteSpeedMode>().By;
+            if (by == FindBy.Walking)
                 state.Dependency = new WalkJob { Lookup = lookup, Entities = entities, Found = found, Route = Route.To(TargetRole.Whole).Then(TargetRole.Target) }.Schedule(askers, state.Dependency);
             else
-                state.Dependency = new CheckJob { Lookup = lookup, Paths = paths, Own = own, Versions = versions, Found = found }.Schedule(askers, state.Dependency);
+                state.Dependency = new CheckJob { Lookup = lookup, Paths = paths, Own = own, Versions = versions, Found = found, ChecksWhole = by == FindBy.VersionsAndAlive }.Schedule(askers, state.Dependency);
             state.CompleteDependency();
         }
 
@@ -103,6 +105,7 @@ namespace Tl.Targeting.Tests
             [ReadOnly] public ComponentTypeHandle<TargetVersion> Own;
             [ReadOnly] public ComponentLookup<TargetVersion> Versions;
             public ComponentTypeHandle<RouteFound> Found;
+            public bool ChecksWhole;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
@@ -113,7 +116,7 @@ namespace Tl.Targeting.Tests
                 {
                     var path = paths[row];
                     var isSame = Versions.TryGetComponent(path.Whole, out var whole) && whole.Value + own[row].Value == path.Sum;
-                    var isGood = isSame && Lookup.Lives(path.Target) && !Lookup.IsUntargetable(path.Target);
+                    var isGood = isSame && (!ChecksWhole || Lookup.Lives(path.Whole)) && Lookup.Lives(path.Target) && !Lookup.IsUntargetable(path.Target);
                     found[row] = new RouteFound { Value = isGood ? path.Target : Entity.Null };
                 }
             }
@@ -141,7 +144,7 @@ namespace Tl.Targeting.Tests
             }
             var mode = manager.CreateEntity(typeof(RouteSpeedMode));
             var system = world.CreateSystem<RouteSpeedSystem>();
-            foreach (var by in new[] { FindBy.Walking, FindBy.Versions, FindBy.Walking, FindBy.Versions })
+            foreach (var by in new[] { FindBy.Walking, FindBy.Versions, FindBy.VersionsAndAlive, FindBy.Walking, FindBy.Versions, FindBy.VersionsAndAlive })
             {
                 manager.SetComponentData(mode, new RouteSpeedMode { By = by });
                 for (var i = 0; i < 50; i++) system.Update(world.Unmanaged);
