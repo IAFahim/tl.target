@@ -14,8 +14,6 @@ A clip or a prefab says **who** it means (Self, Owner, Target) and the game fill
 
 If a role is empty, or its object is gone, `TryGet` returns false.
 
-**Status:** tl's Timeline tracks don't have a role dropdown yet.
-
 ## Routes
 
 A route goes further than one role. **Target › Hand** is the hand of whoever this object aims at. **Owner › Target** is whoever the owner aims at. A route has up to 4 steps, and each step can be a role or a name.
@@ -36,7 +34,9 @@ The Inspector shows where a route leads right now, such as `Leg › Player › B
 
 ## Clips
 
-With [tl](https://github.com/IAFahim/tl) installed, the Timeline gets two clips. On normal GameObjects, add **Tl > Move To** or **Tl > Set Target** to the object. The Timeline window offers to do it for you.
+With [tl](https://github.com/IAFahim/tl) installed, any tl track can act on someone a route finds. Select the track and set **Acts On** to **Target Route**. The route starts at the object that plays the timeline. So one timeline can make you walk with one track and spin your target with another. The track finds its object when the timeline starts, and stays with it until the timeline starts again. If the route finds nobody, the track doesn't play.
+
+The Timeline also gets two clips. On normal GameObjects, add **Tl > Move To** or **Tl > Set Target** to the object. The Timeline window offers to do it for you.
 
 | Clip | Does |
 |---|---|
