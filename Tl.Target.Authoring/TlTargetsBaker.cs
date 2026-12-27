@@ -1,4 +1,5 @@
 using Unity.Entities;
+using UnityEngine;
 
 namespace Tl.Targeting.Authoring
 {
@@ -6,13 +7,29 @@ namespace Tl.Targeting.Authoring
     {
         public override void Bake(TlTargets authoring)
         {
-            AddComponent(GetEntity(TransformUsageFlags.Dynamic), new Targets
+            var entity = GetEntity(TransformUsageFlags.Dynamic);
+            AddComponent(entity, new Targets
             {
                 Owner = GetEntity(authoring.Owner, TransformUsageFlags.Dynamic),
                 Source = GetEntity(authoring.Source, TransformUsageFlags.Dynamic),
                 Target = GetEntity(authoring.Target, TransformUsageFlags.Dynamic),
                 Custom = GetEntity(authoring.Custom, TransformUsageFlags.Dynamic)
             });
+            var whole = WholeOf(authoring.gameObject);
+            if (whole != null)
+            {
+                AddComponent(entity, new PartOf { Whole = GetEntity(whole, TransformUsageFlags.Dynamic) });
+                return;
+            }
+            AddComponent(entity, new AimOnSpawn { At = authoring.AimAt });
+            AddComponent(entity, default(SpawnedBy));
+        }
+
+        GameObject WholeOf(GameObject part)
+        {
+            for (var above = GetParent(part); above != null; above = GetParent(above))
+                if (GetComponent<TlTargets>(above) != null) return above;
+            return null;
         }
     }
 }

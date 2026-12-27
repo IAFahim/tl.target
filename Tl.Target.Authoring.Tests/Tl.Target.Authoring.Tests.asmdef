@@ -1,0 +1,33 @@
+{
+  "name": "Tl.Target.Authoring.Tests",
+  "rootNamespace": "Tl.Targeting.Tests",
+  "references": [
+    "Tl.Target",
+    "Tl.Target.Entities",
+    "Tl.Target.Authoring",
+    "Unity.Collections",
+    "Unity.Entities",
+    "Unity.Entities.Hybrid",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "TL_ENTITIES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    }
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false
+}

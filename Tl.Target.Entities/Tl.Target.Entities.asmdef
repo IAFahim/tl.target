@@ -3,6 +3,7 @@
   "rootNamespace": "Tl.Targeting",
   "references": [
     "Tl.Target",
+    "Unity.Burst",
     "Unity.Collections",
     "Unity.Entities"
   ],

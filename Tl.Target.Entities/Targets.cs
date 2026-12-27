@@ -9,22 +9,29 @@ namespace Tl.Targeting
         public Entity Target;
         public Entity Custom;
 
-        public readonly Entity Get(TargetRole role, Entity self) => role switch
+        public readonly Entity Stored(TargetRole role) => role switch
         {
-            TargetRole.Self => self,
             TargetRole.Owner => Owner,
             TargetRole.Source => Source,
             TargetRole.Target => Target,
             TargetRole.Custom => Custom,
             _ => Entity.Null
         };
+    }
 
-        public readonly Targets ForSpawn(Entity spawner, Entity newTarget = default) => new Targets
-        {
-            Owner = Owner != Entity.Null ? Owner : spawner,
-            Source = spawner,
-            Target = newTarget != Entity.Null ? newTarget : Target,
-            Custom = Custom
-        };
+    public struct PartOf : IComponentData
+    {
+        public Entity Whole;
+    }
+
+    public struct AimOnSpawn : IComponentData
+    {
+        public TargetRole At;
+    }
+
+    public struct SpawnedBy : IComponentData, IEnableableComponent
+    {
+        public Entity Spawner;
+        public Entity NewTarget;
     }
 }
