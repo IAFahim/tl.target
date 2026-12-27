@@ -5,6 +5,7 @@
     "Tl.Target",
     "Tl.Target.Entities",
     "Unity.Entities",
+    "Unity.Mathematics",
     "Unity.Entities.Hybrid"
   ],
   "includePlatforms": [

@@ -4,6 +4,8 @@ using System.Linq;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
 
 namespace Tl.Targeting.Tests
 {
@@ -278,7 +280,7 @@ namespace Tl.Targeting.Tests
         [Test]
         public void RandomRoutesMatchASecondWayOfFindingTheAnswer()
         {
-            var random = new Random(7);
+            var random = new System.Random(7);
             var steps = new[] { 1, Owner, Source, Target, 5, Whole, Me, 16, 17, 18, Arena, Relic };
             var wrong = new List<string>();
             for (var round = 0; round < 60; round++)
@@ -360,6 +362,128 @@ namespace Tl.Targeting.Tests
             var added = manager.GetBuffer<AddedPart>(holder).AsNativeArray().ToArray().Reverse().Where(x => x.Name == name).Select(x => x.Is);
             var baked = manager.GetBuffer<FixedPart>(holder).AsNativeArray().ToArray().Where(x => x.Name == name).Select(x => x.Is);
             return added.Concat(baked).Where(x => x != asker && WholeOf(x) == holder).ToList();
+        }
+
+        static readonly quaternion Quarter = new quaternion(0f, 0f, math.sin(math.PI / 4f), math.cos(math.PI / 4f));
+
+        void Stand(Entity thing, float x, float y, float scale = 1f)
+            => manager.AddComponentData(thing, new LocalTransform { Position = new float3(x, y, 0f), Rotation = Quarter, Scale = scale });
+
+        static void Near(float x, float y, float3 place) => Assert.Less(math.length(place - new float3(x, y, 0f)), 0.001f, place.ToString());
+
+        Entity Prefab()
+        {
+            var prefab = Make();
+            manager.AddComponent<Prefab>(prefab);
+            manager.AddComponent<SpawnedBy>(prefab);
+            manager.AddBuffer<LinkedEntityGroup>(prefab).Add(prefab);
+            return prefab;
+        }
+
+        void SpawnWith(Entity holder, params SpawnsWith[] extras)
+        {
+            manager.AddComponent<WaitsForExtras>(holder);
+            var list = manager.AddBuffer<SpawnsWith>(holder);
+            foreach (var extra in extras) list.Add(extra);
+        }
+
+        [Test]
+        public void WhatIsHeldMovesWithItsHolderAndStaysWhereItIsDropped()
+        {
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            var sword = Make();
+            Stand(player, 10f, 0f, 2f);
+            Stand(hand, 1f, 0f);
+            manager.AddComponentData(hand, new Parent { Value = player });
+            Stand(sword, 10f, 6f);
+
+            Attach(sword, hand);
+
+            Assert.AreEqual(hand, manager.GetComponentData<Parent>(sword).Value);
+            var held = manager.GetComponentData<LocalTransform>(sword);
+            Near(0f, -2f, held.Position);
+            Assert.AreEqual(0.5f, held.Scale, 0.001f);
+            Stand(player, 20f, 0f, 2f);
+            Attach(sword, Entity.Null);
+
+            Assert.IsFalse(manager.HasComponent<Parent>(sword));
+            Near(20f, 6f, manager.GetComponentData<LocalTransform>(sword).Position);
+            Assert.AreEqual(1f, manager.GetComponentData<LocalTransform>(sword).Scale, 0.001f);
+        }
+
+        [Test]
+        public void WhatIsHeldIsDestroyedWithItsHolderAndWhatWasDroppedIsNot()
+        {
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            Entity bag = Make(), pouch = Make(), sword = Make(), coin = Make();
+            Attach(bag, hand);
+            Attach(pouch, bag);
+            Attach(sword, hand);
+            Attach(coin, pouch);
+            Attach(bag, Entity.Null);
+
+            manager.DestroyEntity(player);
+
+            Assert.IsFalse(manager.Exists(sword));
+            Assert.IsTrue(manager.Exists(bag) && manager.Exists(pouch) && manager.Exists(coin));
+            manager.DestroyEntity(bag);
+            Assert.IsFalse(manager.Exists(pouch) || manager.Exists(coin));
+        }
+
+        [Test]
+        public void PrefabSpawnsWithWhatItListsAndSoDoesWhatItLists()
+        {
+            Entity gem = Prefab(), sword = Prefab(), wolf = Make();
+            Stand(sword, 0f, 0f, 3f);
+            SpawnWith(sword, new SpawnsWith { Prefab = gem, Name = Grip, Rotation = quaternion.identity });
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            Stand(player, 5f, 5f);
+            Stand(hand, 1f, 0f);
+            Aim(player, wolf);
+            SpawnWith(player, new SpawnsWith { Prefab = sword, In = Path(Hand), Name = Grip, Position = new float3(0f, 7f, 0f), Rotation = quaternion.identity });
+
+            Link();
+            Link();
+
+            var made = Go(player, Path(Hand, Grip));
+            Assert.AreNotEqual(Entity.Null, made);
+            Assert.AreNotEqual(sword, made);
+            Assert.AreEqual(1, manager.GetBuffer<AddedPart>(hand).Length);
+            var targets = manager.GetComponentData<Targets>(made);
+            Assert.AreEqual(player, targets.Owner);
+            Assert.AreEqual(player, targets.Source);
+            Assert.AreEqual(wolf, Go(made, TargetRole.Target));
+            Near(0f, 7f, manager.GetComponentData<LocalTransform>(made).Position);
+            Assert.AreEqual(3f, manager.GetComponentData<LocalTransform>(made).Scale);
+            var inside = Go(made, Path(Grip));
+            Assert.AreEqual(player, manager.GetComponentData<Targets>(inside).Owner);
+            Assert.AreEqual(made, manager.GetComponentData<Targets>(inside).Source);
+
+            var arrow = Make();
+            manager.AddComponentData(arrow, new SpawnedBy { Spawner = made });
+            Link();
+            Assert.AreEqual(player, manager.GetComponentData<Targets>(arrow).Owner);
+            Assert.AreEqual(wolf, manager.GetComponentData<Targets>(arrow).Target);
+            manager.DestroyEntity(player);
+            Assert.IsFalse(manager.Exists(made) || manager.Exists(inside));
+        }
+
+        [Test]
+        public void PrefabThatSpawnsWithItselfStops()
+        {
+            Entity egg = Prefab(), other = Prefab();
+            SpawnWith(egg, new SpawnsWith { Prefab = other, Name = Grip, Rotation = quaternion.identity });
+            SpawnWith(other, new SpawnsWith { Prefab = egg, Name = Grip, Rotation = quaternion.identity });
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex("more than 8 deep"));
+            manager.Instantiate(egg);
+
+            Link();
+
+            using var eggs = manager.CreateEntityQuery(ComponentType.ReadOnly<SpawnsWith>());
+            Assert.AreEqual(9, eggs.CalculateEntityCount());
         }
     }
 }

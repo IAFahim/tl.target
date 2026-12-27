@@ -1,5 +1,7 @@
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
 
 namespace Tl.Targeting
 {
@@ -22,6 +24,7 @@ namespace Tl.Targeting
             for (var i = added.Length - 1; i >= 0; i--)
                 if (!manager.Exists(added[i].Is)) added.RemoveAt(i);
             added.Add(new AddedPart { Is = thing, Name = name });
+            Carry(manager, thing, holder);
             return true;
         }
 
@@ -29,11 +32,94 @@ namespace Tl.Targeting
         {
             if (!manager.Exists(thing) || !manager.HasComponent<PartOf>(thing)) return;
             var holder = manager.GetComponentData<PartOf>(thing).Whole;
+            LetGo(manager, thing, holder);
             manager.SetComponentData(thing, default(PartOf));
             if (!manager.Exists(holder) || !manager.HasBuffer<AddedPart>(holder)) return;
             var added = manager.GetBuffer<AddedPart>(holder);
             for (var i = added.Length - 1; i >= 0; i--)
                 if (added[i].Is == thing) added.RemoveAt(i);
+        }
+
+        static void Carry(EntityManager manager, Entity thing, Entity holder)
+        {
+            if (manager.HasComponent<LocalTransform>(thing) && manager.HasComponent<LocalTransform>(holder))
+            {
+                var place = InWorld(manager, thing);
+                var by = InWorld(manager, holder);
+                var back = math.inverse(by.Rotation);
+                var size = by.Scale == 0f ? 0f : 1f / by.Scale;
+                if (!manager.HasComponent<Parent>(thing)) manager.AddComponent<Parent>(thing);
+                manager.SetComponentData(thing, new Parent { Value = holder });
+                manager.SetComponentData(thing, new LocalTransform
+                {
+                    Position = math.mul(back, place.Position - by.Position) * size,
+                    Rotation = math.mul(back, place.Rotation),
+                    Scale = place.Scale * size
+                });
+            }
+            var withIt = WithIt(manager, thing);
+            for (var level = 0; level <= RouteWalker.MostLevels; level++)
+            {
+                if (!manager.HasBuffer<LinkedEntityGroup>(holder)) manager.AddBuffer<LinkedEntityGroup>(holder).Add(holder);
+                var group = manager.GetBuffer<LinkedEntityGroup>(holder);
+                foreach (var one in withIt) group.Add(one);
+                if (!TryGetWhole(manager, holder, out holder)) break;
+            }
+            withIt.Dispose();
+        }
+
+        static void LetGo(EntityManager manager, Entity thing, Entity holder)
+        {
+            if (manager.HasComponent<Parent>(thing) && manager.HasComponent<LocalTransform>(thing) && manager.GetComponentData<Parent>(thing).Value == holder)
+            {
+                manager.SetComponentData(thing, InWorld(manager, thing));
+                manager.RemoveComponent<Parent>(thing);
+            }
+            if (!manager.Exists(holder)) return;
+            var withIt = WithIt(manager, thing);
+            for (var level = 0; level <= RouteWalker.MostLevels; level++)
+            {
+                if (manager.HasBuffer<LinkedEntityGroup>(holder)) Remove(manager.GetBuffer<LinkedEntityGroup>(holder), withIt);
+                if (!TryGetWhole(manager, holder, out holder)) break;
+            }
+            withIt.Dispose();
+        }
+
+        static void Remove(DynamicBuffer<LinkedEntityGroup> group, NativeArray<Entity> gone)
+        {
+            for (var i = group.Length - 1; i > 0; i--)
+                foreach (var one in gone)
+                {
+                    if (group[i].Value != one) continue;
+                    group.RemoveAt(i);
+                    break;
+                }
+        }
+
+        static NativeArray<Entity> WithIt(EntityManager manager, Entity thing)
+        {
+            if (manager.HasBuffer<LinkedEntityGroup>(thing)) return manager.GetBuffer<LinkedEntityGroup>(thing, true).Reinterpret<Entity>().ToNativeArray(Allocator.Temp);
+            var alone = new NativeArray<Entity>(1, Allocator.Temp);
+            alone[0] = thing;
+            return alone;
+        }
+
+        static LocalTransform InWorld(EntityManager manager, Entity entity)
+        {
+            var place = manager.GetComponentData<LocalTransform>(entity);
+            for (var level = 0; level < 64 && manager.HasComponent<Parent>(entity); level++)
+            {
+                entity = manager.GetComponentData<Parent>(entity).Value;
+                if (!manager.HasComponent<LocalTransform>(entity)) break;
+                var above = manager.GetComponentData<LocalTransform>(entity);
+                place = new LocalTransform
+                {
+                    Position = above.Position + math.mul(above.Rotation, place.Position * above.Scale),
+                    Rotation = math.mul(above.Rotation, place.Rotation),
+                    Scale = above.Scale * place.Scale
+                };
+            }
+            return place;
         }
 
         static bool CanHold(EntityManager manager, Entity holder, Entity thing)

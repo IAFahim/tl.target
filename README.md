@@ -67,6 +67,12 @@ If the Owner was destroyed, whatever is spawned still names that Owner, so nobod
 
 A child object with its own **Tl > Targets** is a part. Whatever a part leaves empty, it takes from the nearest object above it that has Targets. If a part names an object that is gone, the answer is Lost, not the parent's. A bow in an archer's hand belongs to the archer and aims at the archer's target, also after the archer picks a new one.
 
+## Things that spawn together
+
+Add **Tl > Spawns With** to a prefab and list what appears with it, such as a sword. For each one, set **In** to who holds it (**Hand**), **As** to what the hand calls it (**Grip**), and where it sits. Now every copy of the prefab has its sword, however it was made: placed in a scene, by `Instantiate`, or by a command buffer. The sword belongs to the character and aims at the character's target. It is destroyed with the character, unless it was detached.
+
+What spawns this way can spawn things of its own, up to 8 deep.
+
 ## Normal GameObjects
 
 ```csharp
@@ -107,7 +113,7 @@ With tl's rewind, call this once when you create the buffer, or the roles don't 
 
 A system keeps a `TargetLookup`, created with `new TargetLookup(ref state)` in `OnCreate` and refreshed with `Update(ref state)` in `OnUpdate`. `lookup.TryGet(self, TargetRole.Target, out var found)` also checks that the entity still exists. It looks at most 16 levels up from a part.
 
-To pick something up in a job, set and enable `AttachTo` on it, with the holder and a grip name. An empty holder drops it. It takes effect at the next linking moment. `Parts.Attach` and `Parts.Detach` do it at once on the main thread. This changes who the thing belongs to. It doesn't parent its transform.
+To pick something up in a job, set and enable `AttachTo` on it, with the holder and a grip name. An empty holder drops it. It takes effect at the next linking moment. `Parts.Attach` and `Parts.Detach` do it at once on the main thread. As on a GameObject, the thing then moves with its holder and is destroyed with it, and a dropped thing stays where it is. Rewind brings the roles back, but not the transform parent.
 
 One difference: a GameObject looks at its parent now, so an object moved under someone else becomes their part. An entity stays with its whole until `AttachTo` changes it.
 
@@ -115,7 +121,7 @@ One difference: a GameObject looks at its parent now, so an object moved under s
 
 | Folder | Holds |
 |---|---|
-| `Tl.Target` | the roles, the GameObject component and `Spawn` |
+| `Tl.Target` | the roles, the GameObject components and `Spawn` |
 | `Tl.Target.Entities` | `Targets`, `TargetLookup` and the linking systems, only when Entities is installed |
 | `Tl.Target.Authoring` | the baker, only when Entities is installed |
 | `Tl.Target.Editor` | the route picker and the numbers of names |
@@ -132,6 +138,6 @@ bash Checks~/run.sh ../tl
 bash Checks~/clips.sh ../tl
 ```
 
-This uses tl's small copy of Unity's API. It leaves out `Spawn`, the baker, the editor and the GameObject clips, and it does not check Burst or Unity itself.
+This uses tl's small copy of Unity's API. It leaves out `Spawn`, **Spawns With** on GameObjects, the bakers, the editor and the GameObject clips, and it does not check Burst or Unity itself.
 
 In Unity, add `com.tl.target` to `testables` in the project's manifest and run both the EditMode and the PlayMode tests.

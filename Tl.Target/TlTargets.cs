@@ -124,10 +124,15 @@ namespace Tl.Targeting
         {
             if (thing == null || transform.IsChildOf(thing.transform)) return false;
             thing.transform.SetParent(transform, true);
+            Hold(thing, grip);
+            return true;
+        }
+
+        internal void Hold(TlTargets thing, TargetName grip)
+        {
             thing.Owner = OwnerOfWhatItSpawns();
             if (grip != null) thing.Name = grip;
             thing.attachedAt = ++attached;
-            return true;
         }
 
         public void Detach()

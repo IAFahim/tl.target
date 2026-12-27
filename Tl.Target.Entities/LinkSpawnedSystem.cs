@@ -2,6 +2,7 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
+using Unity.Transforms;
 
 namespace Tl.Targeting
 {
@@ -53,6 +54,7 @@ namespace Tl.Targeting
     {
         EntityQuery justSpawned;
         EntityQuery toAttach;
+        EntityQuery toFill;
         EntityQuery named;
         ComponentLookup<Targets> targets;
         ComponentLookup<SpawnedBy> spawnedBy;
@@ -64,6 +66,7 @@ namespace Tl.Targeting
         {
             justSpawned = new EntityQueryBuilder(Allocator.Temp).WithAllRW<Targets>().WithAllRW<SpawnedBy>().Build(ref state);
             toAttach = new EntityQueryBuilder(Allocator.Temp).WithAllRW<AttachTo>().Build(ref state);
+            toFill = new EntityQueryBuilder(Allocator.Temp).WithAll<SpawnsWith, Targets>().WithAllRW<WaitsForExtras>().Build(ref state);
             named = new EntityQueryBuilder(Allocator.Temp).WithAll<GlobalName>().Build(ref state);
             targets = state.GetComponentLookup<Targets>(false);
             spawnedBy = state.GetComponentLookup<SpawnedBy>(false);
@@ -76,6 +79,7 @@ namespace Tl.Targeting
         {
             if (!named.IsEmptyIgnoreFilter) GlobalNames.Refresh(ref state, named);
             if (!justSpawned.IsEmpty) LinkSpawned(ref state);
+            for (var inside = 0; !toFill.IsEmpty; inside++) SpawnExtras(ref state, inside < TlSpawnsWith.MostInsideEachOther);
             if (!toAttach.IsEmpty) AttachAll(ref state);
         }
 
@@ -90,6 +94,50 @@ namespace Tl.Targeting
             var spawned = justSpawned.ToEntityArray(Allocator.TempJob);
             new LinkJob { Spawned = spawned, Targets = targets, SpawnedBy = spawnedBy, Aims = aims, Prefabs = prefabs, Walker = walker }.Run();
             spawned.Dispose();
+        }
+
+        void SpawnExtras(ref SystemState state, bool isAllowed)
+        {
+            var manager = state.EntityManager;
+            state.CompleteDependency();
+            var things = toFill.ToEntityArray(Allocator.Temp);
+            foreach (var thing in things) manager.SetComponentEnabled<WaitsForExtras>(thing, false);
+            if (!isAllowed) UnityEngine.Debug.LogError("Tl Targets: things spawn with things that spawn with things, more than 8 deep. Check that no prefab spawns with itself.");
+            else
+                foreach (var thing in things)
+                {
+                    var extras = manager.GetBuffer<SpawnsWith>(thing, true).ToNativeArray(Allocator.Temp);
+                    foreach (var extra in extras) SpawnExtra(ref state, thing, extra);
+                    extras.Dispose();
+                }
+            things.Dispose();
+        }
+
+        void SpawnExtra(ref SystemState state, Entity self, SpawnsWith extra)
+        {
+            var manager = state.EntityManager;
+            if (!manager.Exists(extra.Prefab)) return;
+            targets.Update(ref state);
+            walker.Update(ref state);
+            if (walker.Walk(in targets, self, extra.In, out var holder) != Answer.Found)
+            {
+                UnityEngine.Debug.LogError("Tl Targets: something spawns with an extra, but the object that should hold it was not found.");
+                return;
+            }
+            var made = manager.Instantiate(extra.Prefab);
+            Parts.Attach(manager, made, holder, extra.Name);
+            if (manager.HasComponent<Targets>(made))
+            {
+                var linked = manager.GetComponentData<Targets>(made);
+                linked.Source = self;
+                manager.SetComponentData(made, linked);
+            }
+            if (manager.HasComponent<SpawnedBy>(made)) manager.SetComponentEnabled<SpawnedBy>(made, false);
+            if (!manager.HasComponent<LocalTransform>(made) || !manager.HasComponent<Parent>(made)) return;
+            var place = manager.GetComponentData<LocalTransform>(extra.Prefab);
+            place.Position = extra.Position;
+            place.Rotation = extra.Rotation;
+            manager.SetComponentData(made, place);
         }
 
         void AttachAll(ref SystemState state)

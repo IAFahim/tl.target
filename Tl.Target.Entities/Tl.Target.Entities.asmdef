@@ -5,7 +5,9 @@
     "Tl.Target",
     "Unity.Burst",
     "Unity.Collections",
-    "Unity.Entities"
+    "Unity.Entities",
+    "Unity.Mathematics",
+    "Unity.Transforms"
   ],
   "autoReferenced": true,
   "defineConstraints": [

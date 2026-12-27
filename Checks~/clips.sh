@@ -10,7 +10,8 @@ cp -r "$tl/eng/unity" "$out/tl/eng/unity"
 cp -r "$tl/unity" "$tl/src" "$tl/tools" "$out/tl/"
 cp "$tl"/Directory.* "$out/tl/" 2>/dev/null || true
 for folder in Tl.Target Tl.Target.Entities Tl.Target.Clips Tl.Target.Clips.Entities Tl.Target.Clips.Tests; do cp -r "$here/../$folder" "$out/target/"; done
-rm "$out/target/Tl.Target/TlTargets.cs" "$out/target/Tl.Target/TlSpawn.cs"
+rm "$out/target/Tl.Target/TlTargets.cs" "$out/target/Tl.Target/TlSpawn.cs" "$out/target/Tl.Target/TlSpawnsWith.cs"
+cp "$here/StandIn/Limit/SpawnsWithLimit.cs" "$out/target/Tl.Target/"
 cp -r "$here/Transforms" "$out/target/"
 cp "$here/StandIn/BeginSimulation.cs" "$out/tl/eng/unity/standin/src/Unity/"
 cp "$here/StandIn/Turning.cs" "$out/tl/eng/unity/standin/src/Unity/"

@@ -1,4 +1,5 @@
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace Tl.Targeting
 {
@@ -53,6 +54,20 @@ namespace Tl.Targeting
     {
         public Entity Holder;
         public ushort Name;
+    }
+
+    [InternalBufferCapacity(0)]
+    public struct SpawnsWith : IBufferElementData
+    {
+        public Entity Prefab;
+        public Route In;
+        public float3 Position;
+        public quaternion Rotation;
+        public ushort Name;
+    }
+
+    public struct WaitsForExtras : IComponentData, IEnableableComponent
+    {
     }
 
     public struct Untargetable : IComponentData, IEnableableComponent
