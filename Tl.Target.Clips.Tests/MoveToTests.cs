@@ -300,6 +300,87 @@ namespace Tl.Targeting.Clips.Tests
         }
 
         [Test]
+        public void RewindTakesTheBootOffAndPutsItOnAgain()
+        {
+            Play(Timeline("idle", 20, false, Track(0, 20, Go(TargetRole.Target))));
+            var player = Thing(10f);
+            var boot = Thing(0f);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(5);
+            var bare = buffer.Now;
+            Parts.Attach(manager, boot, player, 0);
+            Run(5);
+            var worn = buffer.Now;
+
+            Assert.IsTrue(buffer.GoTo(manager, bare));
+            Worn(boot, player, false);
+            Assert.IsTrue(buffer.GoTo(manager, worn));
+            Worn(boot, player, true);
+            buffer.Rewind(manager, bare);
+            Worn(boot, player, false);
+            Run(5);
+            Worn(boot, player, false);
+        }
+
+        [Test]
+        public void RewindBringsBackAKilledPlayerWithTheBootOn()
+        {
+            Play(Timeline("idle", 20, false, Track(0, 20, Go(TargetRole.Target))));
+            var player = Thing(10f);
+            var boot = Thing(0f);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(5);
+            Parts.Attach(manager, boot, player, 0);
+            Run(5);
+            var worn = buffer.Now;
+            manager.TlDestroy(player);
+            Run(5);
+            Assert.IsTrue(manager.HasComponent<Disabled>(boot));
+
+            buffer.Rewind(manager, worn);
+
+            Assert.IsFalse(manager.HasComponent<Disabled>(player));
+            Assert.IsFalse(manager.HasComponent<Disabled>(boot));
+            Worn(boot, player, true);
+        }
+
+        [Test]
+        public void RewindPutsBackOnABootThatWasDroppedBeforeItsPlayerDied()
+        {
+            Play(Timeline("idle", 20, false, Track(0, 20, Go(TargetRole.Target))));
+            var player = Thing(10f);
+            var boot = Thing(0f);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(5);
+            Parts.Attach(manager, boot, player, 0);
+            Run(5);
+            var worn = buffer.Now;
+            Parts.Detach(manager, boot);
+            manager.TlDestroy(player);
+            Run(5);
+            Assert.IsFalse(manager.HasComponent<Disabled>(boot));
+            Worn(boot, player, false);
+
+            buffer.Rewind(manager, worn);
+
+            Assert.IsFalse(manager.HasComponent<Disabled>(player));
+            Assert.IsFalse(manager.HasComponent<Disabled>(boot));
+            Worn(boot, player, true);
+        }
+
+        void Worn(Entity boot, Entity player, bool isWorn)
+        {
+            Assert.AreEqual(isWorn ? player : Entity.Null, manager.HasComponent<PartOf>(boot) ? manager.GetComponentData<PartOf>(boot).Whole : Entity.Null);
+            Assert.AreEqual(isWorn, manager.HasComponent<Parent>(boot) && manager.GetComponentData<Parent>(boot).Value == player);
+            Assert.AreEqual(isWorn ? -10f : 0f, Where(boot).x, 0.001f);
+            Assert.AreEqual(isWorn ? 1 : 0, manager.HasBuffer<AddedPart>(player) ? manager.GetBuffer<AddedPart>(player).Length : 0);
+            var goesWith = false;
+            if (manager.HasBuffer<LinkedEntityGroup>(player))
+                foreach (var one in manager.GetBuffer<LinkedEntityGroup>(player, true)) goesWith |= one.Value == boot;
+            Assert.AreEqual(isWorn, goesWith);
+        }
+
+        [Test]
         public void SetTargetChangesTheRoleOnceAndAllReadTheSamePicture()
         {
             var swap = new SetTargetClip { To = new Choice { Route = Route.To(TargetRole.Target).Then(TargetRole.Target) }, Role = StoredRole.Target };
