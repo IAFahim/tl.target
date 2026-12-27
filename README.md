@@ -13,7 +13,7 @@ A clip or a prefab says **who** it means (Self, Owner, Target) and the game fill
 
 If a role is empty, or its object was destroyed, `TryGet` returns false.
 
-**Status:** the package stands alone for now. tl's Timeline tracks don't have a role dropdown yet, and no Motion clip follows a target yet. It has not been opened in Unity: the `.meta` files are missing until that first import, so it can't be installed by Git address yet.
+**Status:** the package stands alone for now. tl's Timeline tracks don't have a role dropdown yet, and no clip moves toward a target yet. It has not been opened in Unity: the `.meta` files are missing until that first import, so it can't be installed by Git address yet.
 
 ## Normal GameObjects
 
