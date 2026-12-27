@@ -28,6 +28,9 @@ namespace Tl.Targeting
         [Tooltip("Nobody can aim at this object now. For a corpse or a stealthed player.")]
         public bool Untargetable;
 
+        [Tooltip("When what holds this dies, let go of it first, so that it stays in the world. For a sword that a killed enemy leaves behind.")]
+        public bool DropOnDeath;
+
         [SerializeField, HideInInspector] bool linkedBefore;
         [SerializeField, HideInInspector] GameObject prefabTarget;
         [SerializeField, HideInInspector] GameObject prefabCustom;
@@ -134,6 +137,30 @@ namespace Tl.Targeting
         {
             transform.SetParent(null, true);
             attachedAt = 0;
+        }
+
+        public void Despawn()
+        {
+            DropWhatStays();
+            if (Application.isPlaying) Destroy(gameObject);
+            else DestroyImmediate(gameObject);
+        }
+
+        public void DropWhatStays()
+        {
+            var staying = new List<TlTargets>();
+            GetComponentsInChildren(true, below);
+            foreach (var part in below)
+                if (part != this && part.DropOnDeath && !IsHeldBySomethingThatStays(part)) staying.Add(part);
+            below.Clear();
+            foreach (var part in staying) part.Detach();
+        }
+
+        bool IsHeldBySomethingThatStays(TlTargets part)
+        {
+            for (var above = part.Whole; above != this; above = above.Whole)
+                if (above.DropOnDeath) return true;
+            return false;
         }
 
         static Answer Hop(GameObject from, ushort step, out GameObject found)

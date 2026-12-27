@@ -361,5 +361,46 @@ namespace Tl.Targeting.Tests
             var baked = manager.GetBuffer<FixedPart>(holder).AsNativeArray().ToArray().Where(x => x.Name == name).Select(x => x.Is);
             return added.Concat(baked).Where(x => x != asker && WholeOf(x) == holder).ToList();
         }
+
+        [Test]
+        public void WhatIsHeldIsDestroyedWithItsHolderAndWhatWasDroppedIsNot()
+        {
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            Entity bag = Make(), pouch = Make(), sword = Make(), coin = Make();
+            Attach(bag, hand);
+            Attach(pouch, bag);
+            Attach(sword, hand);
+            Attach(coin, pouch);
+            Attach(bag, Entity.Null);
+
+            manager.DestroyEntity(player);
+
+            Assert.IsFalse(manager.Exists(sword));
+            Assert.IsTrue(manager.Exists(bag) && manager.Exists(pouch) && manager.Exists(coin));
+            manager.DestroyEntity(bag);
+            Assert.IsFalse(manager.Exists(pouch) || manager.Exists(coin));
+        }
+
+        [Test]
+        public void KilledPlayerDropsWhatStaysWithWhatThatHolds()
+        {
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            Entity hat = Make(), sword = Make(), gem = Make();
+            manager.AddComponent<DropOnDeath>(sword);
+            manager.AddComponent<DropOnDeath>(gem);
+            Attach(gem, sword);
+            Attach(hat, player, Leg);
+            Attach(sword, hand);
+
+            Parts.DropWhatStays(manager, player);
+
+            Assert.AreEqual(Answer.Empty, Ask(hand, Path(Grip)).Answer);
+            Assert.AreEqual(sword, manager.GetComponentData<PartOf>(gem).Whole);
+            manager.DestroyEntity(player);
+            Assert.IsFalse(manager.Exists(hat));
+            Assert.IsTrue(manager.Exists(sword) && manager.Exists(gem));
+        }
     }
 }

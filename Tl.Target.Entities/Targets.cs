@@ -55,6 +55,10 @@ namespace Tl.Targeting
         public ushort Name;
     }
 
+    public struct DropOnDeath : IComponentData
+    {
+    }
+
     public struct Untargetable : IComponentData, IEnableableComponent
     {
     }

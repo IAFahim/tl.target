@@ -19,6 +19,7 @@ namespace Tl.Targeting.Authoring
             AddComponent(entity, targets);
             AddComponent<Untargetable>(entity);
             SetComponentEnabled<Untargetable>(entity, authoring.Untargetable);
+            if (authoring.DropOnDeath) AddComponent<DropOnDeath>(entity);
             BakeName(entity, authoring);
             BakeParts(entity, authoring);
             var whole = WholeOf(authoring.gameObject);
