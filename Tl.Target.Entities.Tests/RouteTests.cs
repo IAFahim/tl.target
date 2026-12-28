@@ -189,6 +189,89 @@ namespace Tl.Targeting.Tests
         }
 
         [Test]
+        public void FormerFixedPartCannotHideTheLiveAncestorAfterItDies()
+        {
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            var other = MakePart(player, Grip);
+            var previous = MakePart(hand, Grip);
+            Assert.AreEqual(previous, Go(hand, Path(Grip)));
+
+            Parts.Detach(manager, previous);
+            Assert.AreEqual(other, Go(hand, Path(Grip)));
+
+            manager.DestroyEntity(previous);
+            var replacement = Make();
+            Assert.AreEqual(previous.Index, replacement.Index);
+            Assert.AreNotEqual(previous.Version, replacement.Version);
+            Assert.AreEqual(other, Go(hand, Path(Grip)));
+            Assert.IsTrue(manager.Exists(other) && manager.Exists(replacement));
+
+            Assert.IsTrue(Parts.Attach(manager, replacement, hand, 0));
+            Assert.AreEqual(other, Go(hand, Path(Grip)));
+        }
+
+        [Test]
+        public void AFixedPartDestroyedWhileStillHeldRemainsLostNotAnAncestorAnswer()
+        {
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            var other = MakePart(player, Grip);
+            var lost = MakePart(hand, Grip);
+            Assert.AreEqual(lost, Go(hand, Path(Grip)));
+            manager.DestroyEntity(lost);
+            Assert.AreEqual(Answer.Lost, Ask(hand, Path(Grip)).Answer);
+            Assert.IsTrue(manager.Exists(other));
+        }
+
+        [Test]
+        public void AStaleAttachmentRequestCannotGrabTheReplacementHolder()
+        {
+            var dying = Make();
+            var neighbor = Make();
+            var bag = Make();
+            var coin = Make();
+            var hat = Make();
+            manager.AddComponent<DropOnDeath>(bag);
+            Attach(bag, dying);
+            Attach(coin, bag);
+            Attach(hat, neighbor);
+
+            Parts.DropWhatStays(manager, dying);
+            manager.DestroyEntity(dying);
+            var replacement = Make();
+            Assert.AreEqual(dying.Index, replacement.Index);
+            Assert.AreNotEqual(dying.Version, replacement.Version);
+            Assert.AreEqual(Answer.Lost, Ask(bag, TargetRole.Owner).Answer);
+            Assert.AreEqual(bag, Go(coin, TargetRole.Whole));
+            Assert.AreEqual(hat, Go(neighbor, Path(Grip)));
+
+            Assert.IsFalse(Parts.Attach(manager, hat, dying, Grip));
+            Attach(hat, dying);
+            Assert.AreEqual(hat, Go(neighbor, Path(Grip)));
+            Assert.AreEqual(Answer.Empty, Ask(replacement, Path(Grip)).Answer);
+
+            Assert.IsTrue(Parts.Attach(manager, bag, replacement, Grip));
+            Assert.AreEqual(bag, Go(replacement, Path(Grip)));
+            Assert.AreEqual(replacement, Go(bag, TargetRole.Owner));
+            manager.DestroyEntity(replacement);
+            Assert.IsFalse(manager.Exists(bag) || manager.Exists(coin));
+            Assert.IsTrue(manager.Exists(neighbor) && manager.Exists(hat));
+            Assert.AreEqual(hat, Go(neighbor, Path(Grip)));
+        }
+
+        [Test]
+        public void AFixedPartReattachedWithoutANewNameKeepsItsOriginalSlot()
+        {
+            var player = Make();
+            var boot = MakePart(player, Grip);
+            Parts.Detach(manager, boot);
+            Assert.AreEqual(Answer.Empty, Ask(player, Path(Grip)).Answer);
+            Assert.IsTrue(Parts.Attach(manager, boot, player, 0));
+            Assert.AreEqual(boot, Go(player, Path(Grip)));
+        }
+
+        [Test]
         public void ThingCannotBeAttachedInsideItself()
         {
             var bag = Make();
@@ -358,7 +441,7 @@ namespace Tl.Targeting.Tests
         List<Entity> Called(Entity holder, int name, Entity asker)
         {
             var added = manager.GetBuffer<AddedPart>(holder).AsNativeArray().ToArray().Reverse().Where(x => x.Name == name).Select(x => x.Is);
-            var baked = manager.GetBuffer<FixedPart>(holder).AsNativeArray().ToArray().Where(x => x.Name == name).Select(x => x.Is);
+            var baked = manager.GetBuffer<FixedPart>(holder).AsNativeArray().ToArray().Where(x => !x.Detached && x.Name == name).Select(x => x.Is);
             return added.Concat(baked).Where(x => x != asker && WholeOf(x) == holder).ToList();
         }
 

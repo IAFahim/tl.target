@@ -17,6 +17,7 @@ namespace Tl.Targeting
             }
             if (!manager.HasComponent<PartOf>(thing)) manager.AddComponent<PartOf>(thing);
             manager.SetComponentData(thing, new PartOf { Whole = holder });
+            SetFixedPartDetached(manager, holder, thing, false);
             if (!manager.HasBuffer<AddedPart>(holder)) manager.AddBuffer<AddedPart>(holder);
             var added = manager.GetBuffer<AddedPart>(holder);
             for (var i = added.Length - 1; i >= 0; i--)
@@ -32,10 +33,25 @@ namespace Tl.Targeting
             var holder = manager.GetComponentData<PartOf>(thing).Whole;
             LetGo(manager, thing, holder);
             manager.SetComponentData(thing, default(PartOf));
-            if (!manager.Exists(holder) || !manager.HasBuffer<AddedPart>(holder)) return;
+            if (!manager.Exists(holder)) return;
+            SetFixedPartDetached(manager, holder, thing, true);
+            if (!manager.HasBuffer<AddedPart>(holder)) return;
             var added = manager.GetBuffer<AddedPart>(holder);
             for (var i = added.Length - 1; i >= 0; i--)
                 if (added[i].Is == thing) added.RemoveAt(i);
+        }
+
+        static void SetFixedPartDetached(EntityManager manager, Entity holder, Entity thing, bool detached)
+        {
+            if (!manager.HasBuffer<FixedPart>(holder)) return;
+            var parts = manager.GetBuffer<FixedPart>(holder);
+            for (var i = 0; i < parts.Length; i++)
+            {
+                var part = parts[i];
+                if (part.Is != thing || part.Detached == detached) continue;
+                part.Detached = detached;
+                parts[i] = part;
+            }
         }
 
         public static void DropWhatStays(EntityManager manager, Entity dying)

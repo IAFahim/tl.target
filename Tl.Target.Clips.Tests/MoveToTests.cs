@@ -323,6 +323,42 @@ namespace Tl.Targeting.Clips.Tests
         }
 
         [Test]
+        public void RewindRestoresTheOriginalFixedNameAfterExplicitDetach()
+        {
+            const ushort grip = Route.FirstName;
+            Play(Timeline("follow-fixed-name", 200, false, Track(0, 200, Go(Route.To(TargetRole.Target).Then(grip)))));
+            var player = Thing(0f);
+            var hand = Thing(0f);
+            var original = Thing(1000f);
+            var fallback = Thing(-1000f);
+            var watcher = Mover(1, hand);
+            manager.AddComponentData(hand, new PartOf { Whole = player });
+            manager.AddComponentData(original, new PartOf { Whole = hand });
+            manager.AddComponentData(fallback, new PartOf { Whole = player });
+            manager.AddBuffer<FixedPart>(hand).Add(new FixedPart { Is = original, Name = grip });
+            manager.AddBuffer<FixedPart>(player).Add(new FixedPart { Is = fallback, Name = grip });
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+
+            Run(5);
+            var before = buffer.Now;
+            var place = Where(watcher).x;
+            Near(5f, 0f, watcher);
+
+            Parts.Detach(manager, original);
+            Run(5);
+            Near(place - 5f, 0f, watcher);
+            var after = buffer.Now;
+            Assert.IsTrue(buffer.GoTo(manager, before));
+            Near(place, 0f, watcher);
+            Assert.IsTrue(buffer.GoTo(manager, after));
+            Near(place - 5f, 0f, watcher);
+
+            buffer.Rewind(manager, before);
+            Run(5);
+            Near(place + 5f, 0f, watcher);
+        }
+
+        [Test]
         public void RewindBringsBackAKilledPlayerWithTheBootOn()
         {
             Play(Timeline("idle", 20, false, Track(0, 20, Go(TargetRole.Target))));
