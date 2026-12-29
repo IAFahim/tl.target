@@ -40,6 +40,8 @@ namespace Tl.Targeting
         internal uint More;
         public byte Count;
 
+        public readonly bool RequiresTargetableForLock => Route.IsSelf || Route.IsAimed;
+
         internal ulong Whole
         {
             readonly get => (ulong)More << 32 | Sum;

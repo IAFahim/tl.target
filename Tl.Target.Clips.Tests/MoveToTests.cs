@@ -166,6 +166,103 @@ namespace Tl.Targeting.Clips.Tests
             Near(10f, 0f, locked);
         }
 
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void LockKeepsTheChosenOwnerRouteWhenHiddenOwnerMoves(bool fallback, bool finish)
+        {
+            Play(Timeline("a-lock", 60, false, Track(0, 60, Go(fallback ? TargetRole.Target : TargetRole.Owner,
+                    Take.Lock, finish: finish, other: fallback ? TargetRole.Owner : default))),
+                Timeline("b-follow", 60, false, Track(0, 60, Go(TargetRole.Owner, finish: finish))),
+                Timeline("c-aimed", 60, false, Track(0, 60, Go(TargetRole.Target, Take.Lock, finish: finish))));
+            var owner = Thing(100f);
+            var rival = Thing(500f);
+            var locked = Mover(1, Entity.Null);
+            var follows = Mover(2, Entity.Null);
+            var aimed = Mover(3, owner);
+            manager.SetComponentData(locked, new Targets { Owner = owner });
+            manager.SetComponentData(follows, new Targets { Owner = owner });
+            manager.AddComponent<Untargetable>(owner);
+            manager.SetComponentEnabled<Untargetable>(owner, false);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(3);
+            Near(3f, 0f, locked);
+            Near(3f, 0f, follows);
+            Near(3f, 0f, aimed);
+            var before = buffer.Now;
+            Assert.AreEqual(owner, manager.GetBuffer<MoveToRun>(locked, true)[0].Held);
+
+            for (var replay = 0; replay < 2; replay++)
+            {
+                manager.SetComponentData(owner, LocalTransform.FromPosition(new float3(-100f, 0f, 0f)));
+                manager.SetComponentEnabled<Untargetable>(owner, true);
+                manager.SetComponentData(locked, new Targets { Owner = rival, Target = rival });
+                Run(1);
+                Near(2f, 0f, follows);
+                Near(finish ? 4f : 3f, 0f, aimed);
+                Near(2f, 0f, locked);
+                var run = manager.GetBuffer<MoveToRun>(locked, true)[0];
+                Assert.AreEqual(owner, run.Held);
+                if (finish) Assert.AreEqual(-100f, run.LastPlace.x);
+                if (replay == 0)
+                {
+                    buffer.Rewind(manager, before);
+                    Near(3f, 0f, locked);
+                    Near(3f, 0f, follows);
+                    Near(3f, 0f, aimed);
+                }
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LockCanInitiallySelectAnUntargetableOwnerRoute(bool fallback)
+        {
+            Play(Timeline("a-lock", 60, false, Track(0, 60, Go(fallback ? TargetRole.Target : TargetRole.Owner,
+                    Take.Lock, other: fallback ? TargetRole.Owner : default))),
+                Timeline("b-follow", 60, false, Track(0, 60, Go(TargetRole.Owner))),
+                Timeline("c-aimed", 60, false, Track(0, 60, Go(TargetRole.Target, Take.Lock))));
+            var owner = Thing(100f);
+            manager.AddComponent<Untargetable>(owner);
+            var locked = Mover(1, Entity.Null);
+            var follows = Mover(2, Entity.Null);
+            var aimed = Mover(3, owner);
+            manager.SetComponentData(locked, new Targets { Owner = owner });
+            manager.SetComponentData(follows, new Targets { Owner = owner });
+            Run(3);
+            Near(3f, 0f, follows);
+            Near(0f, 0f, aimed);
+            Near(3f, 0f, locked);
+            Assert.AreEqual(owner, manager.GetBuffer<MoveToRun>(locked, true)[0].Held);
+        }
+
+        [Test]
+        public void SeparateLockFollowLockClipsNeverInheritTheRivalLastPlace()
+        {
+            var track = Track(0, 1, Go(TargetRole.Target, Take.Lock, finish: true));
+            track.Clips.Add(Track(1, 2, Go(TargetRole.Owner, finish: true)).Clips[0]);
+            track.Clips.Add(Track(2, 5, Go(TargetRole.Target, Take.Lock, finish: true)).Clips[0]);
+            Play(Timeline("three-clips", 6, false, track));
+            var target = Thing(100f);
+            var rival = Thing(-100f);
+            var mover = Mover(1, target);
+            manager.SetComponentData(mover, new Targets { Target = target, Owner = rival });
+            Run(1);
+            Near(1f, 0f, mover);
+            Run(1);
+            Near(0f, 0f, mover);
+            manager.AddComponent<Untargetable>(target);
+            Run(1);
+            Near(0f, 0f, mover);
+            manager.SetComponentEnabled<Untargetable>(target, false);
+            Run(1);
+            Near(1f, 0f, mover);
+            manager.SetComponentEnabled<Untargetable>(target, true);
+            Run(1);
+            Near(2f, 0f, mover);
+        }
+
         [Test]
         public void LockWaitsWhileItsTargetHidesAndPicksAgainOnTheNextLap()
         {
