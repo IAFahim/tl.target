@@ -1,5 +1,7 @@
 using System.ComponentModel;
 
+[assembly: Tl.Unity.TlMenuEntries]
+
 namespace Tl.Targeting.Clips
 {
     [TlClip("Target/Move To")]
