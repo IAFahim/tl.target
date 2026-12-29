@@ -101,6 +101,7 @@ namespace Tl.Targeting
         [ReadOnly] ComponentLookup<Untargetable> untargetable;
         [ReadOnly] ComponentLookup<Disabled> disabled;
         [ReadOnly] BufferLookup<GlobalTarget> globals;
+        [ReadOnly] ComponentLookup<GlobalName> globalNames;
         [ReadOnly] EntityStorageInfoLookup existing;
         Entity globalHolder;
 
@@ -112,6 +113,7 @@ namespace Tl.Targeting
             untargetable = state.GetComponentLookup<Untargetable>(true);
             disabled = state.GetComponentLookup<Disabled>(true);
             globals = state.GetBufferLookup<GlobalTarget>(true);
+            globalNames = state.GetComponentLookup<GlobalName>(true);
             existing = state.GetEntityStorageInfoLookup();
             globalHolder = Entity.Null;
             Holders(ref state);
@@ -125,6 +127,7 @@ namespace Tl.Targeting
             untargetable.Update(ref state);
             disabled.Update(ref state);
             globals.Update(ref state);
+            globalNames.Update(ref state);
             existing.Update(ref state);
             var holders = Holders(ref state);
             globalHolder = holders.IsEmptyIgnoreFilter ? Entity.Null : holders.GetSingletonEntity();
@@ -232,7 +235,8 @@ namespace Tl.Targeting
             {
                 if (known[i].Name != name) continue;
                 found = known[i].Is;
-                return Lives(found) ? Answer.Found : Answer.Lost;
+                return Lives(found) && globalNames.TryGetComponent(found, out var current) && current.Name == name
+                    ? Answer.Found : Answer.Lost;
             }
             return Answer.Empty;
         }
