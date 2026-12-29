@@ -56,7 +56,8 @@ namespace Tl.Targeting
 #if UNITY_EDITOR
             if (UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(gameObject.scene)) return;
 #endif
-            if (globals.TryGetValue(Name.Step, out var other) && other != this && IsThere(other.gameObject, true))
+            if (globals.TryGetValue(Name.Step, out var other) && other != null && other != this
+                && (IsThere(other.gameObject, true) || other.Name != null && other.Name.IsGlobal && other.Name.Step == Name.Step))
                 Debug.LogError($"Tl Targets: {name} and {other.name} both have the global name {Name.name}. Routes find {other.name}.", this);
             else globals[Name.Step] = this;
         }

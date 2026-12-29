@@ -25,6 +25,161 @@ namespace Tl.Targeting.Tests
             made.Clear();
         }
 
+        TlTargets MakeGlobal(string who, TargetName targetName, bool wake = true)
+        {
+            var created = Make(who);
+            created.SetActive(false);
+            var named = created.AddComponent<TlTargets>();
+            named.Name = targetName;
+            if (wake) created.SetActive(true);
+            return named;
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AGlobalGameObjectKeepsItsNameWhileItStillExists(bool disabledOwner)
+        {
+            var targetName = TargetName.Make((ushort)(disabledOwner ? 32026 : 32024), true);
+            var otherName = TargetName.Make((ushort)(disabledOwner ? 32027 : 32025), true);
+            targetName.name = "Arena";
+            otherName.name = "Relic";
+            try
+            {
+                var asker = Make("Asker").AddComponent<TlTargets>();
+                var owner = MakeGlobal("Owner", targetName);
+                var neighbor = MakeGlobal("Neighbor", otherName);
+                var route = Route.To(targetName.Step);
+                var otherRoute = Route.To(otherName.Step);
+                Assert.IsTrue(asker.TryGet(route, out var initial));
+                Assert.AreSame(owner.gameObject, initial);
+                Assert.IsTrue(asker.TryGet(otherRoute, out var other));
+                Assert.AreSame(neighbor.gameObject, other);
+
+                if (disabledOwner)
+                {
+                    owner.gameObject.SetActive(false);
+                    Assert.AreEqual(Answer.Lost, asker.Walk(route, out _));
+                }
+
+                var claimant = MakeGlobal("Claimant", targetName, false);
+                LogAssert.Expect(LogType.Error, $"Tl Targets: {claimant.name} and {owner.name} both have the global name {targetName.name}. Routes find {owner.name}.");
+                claimant.gameObject.SetActive(true);
+                Assert.IsTrue(claimant.gameObject.activeInHierarchy);
+                Assert.AreEqual(disabledOwner ? Answer.Lost : Answer.Found, asker.Walk(route, out var after));
+                Assert.AreSame(owner.gameObject, after);
+                Assert.AreEqual(!disabledOwner, asker.TryGet(route, out var chosen));
+                if (disabledOwner) Assert.IsTrue(ReferenceEquals(chosen, null));
+                else Assert.AreSame(owner.gameObject, chosen);
+
+                owner.gameObject.SetActive(true);
+                Assert.IsTrue(asker.TryGet(route, out var restored));
+                Assert.AreSame(owner.gameObject, restored);
+                claimant.gameObject.SetActive(false);
+                Assert.IsTrue(asker.TryGet(route, out restored));
+                Assert.AreSame(owner.gameObject, restored);
+                Object.DestroyImmediate(claimant.gameObject);
+                Assert.IsTrue(asker.TryGet(route, out restored));
+                Assert.AreSame(owner.gameObject, restored);
+                Assert.IsTrue(asker.TryGet(otherRoute, out other));
+                Assert.AreSame(neighbor.gameObject, other);
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                Object.DestroyImmediate(targetName);
+                Object.DestroyImmediate(otherName);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AnInactiveGlobalGameObjectCanReleaseItsNameByChangingIt(bool clearName)
+        {
+            var targetName = TargetName.Make((ushort)(clearName ? 32030 : 32029), true);
+            var grip = TargetName.Make((ushort)(clearName ? 32032 : 32031));
+            targetName.name = "Arena";
+            grip.name = "Grip";
+            try
+            {
+                var asker = Make("Asker").AddComponent<TlTargets>();
+                var holder = Make("Holder").AddComponent<TlTargets>();
+                var owner = MakeGlobal("Owner", targetName);
+                var route = Route.To(targetName.Step);
+                Assert.IsTrue(asker.TryGet(route, out var initial));
+                Assert.AreSame(owner.gameObject, initial);
+
+                owner.gameObject.SetActive(false);
+                if (clearName) owner.Name = null;
+                else
+                {
+                    Assert.IsTrue(holder.Attach(owner, grip));
+                    Assert.AreSame(grip, owner.Name);
+                }
+                Assert.IsFalse(owner.gameObject.activeInHierarchy);
+                var replacement = MakeGlobal("Replacement", targetName, false);
+                replacement.gameObject.SetActive(true);
+                Assert.IsTrue(asker.TryGet(route, out var chosen));
+                Assert.AreSame(replacement.gameObject, chosen);
+
+                owner.gameObject.SetActive(true);
+                Assert.IsTrue(asker.TryGet(route, out chosen));
+                Assert.AreSame(replacement.gameObject, chosen);
+                if (!clearName)
+                {
+                    Assert.IsTrue(holder.TryGet(Route.To(grip.Step), out var held));
+                    Assert.AreSame(owner.gameObject, held);
+                }
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                Object.DestroyImmediate(targetName);
+                Object.DestroyImmediate(grip);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AGlobalNameCanBeClaimedAfterItsGameObjectIsDestroyed(bool rejectedBefore)
+        {
+            var targetName = TargetName.Make((ushort)(rejectedBefore ? 32033 : 32028), true);
+            targetName.name = "Arena";
+            try
+            {
+                var asker = Make("Asker").AddComponent<TlTargets>();
+                var owner = MakeGlobal("Owner", targetName);
+                var route = Route.To(targetName.Step);
+                Assert.IsTrue(asker.TryGet(route, out var initial));
+                Assert.AreSame(owner.gameObject, initial);
+
+                TlTargets replacement = null;
+                if (rejectedBefore)
+                {
+                    replacement = MakeGlobal("Replacement", targetName, false);
+                    LogAssert.Expect(LogType.Error, $"Tl Targets: {replacement.name} and {owner.name} both have the global name {targetName.name}. Routes find {owner.name}.");
+                    replacement.gameObject.SetActive(true);
+                    Assert.IsTrue(asker.TryGet(route, out var retained));
+                    Assert.AreSame(owner.gameObject, retained);
+                    replacement.gameObject.SetActive(false);
+                }
+
+                Object.DestroyImmediate(owner.gameObject);
+                Assert.AreEqual(Answer.Lost, asker.Walk(route, out _));
+                Assert.IsFalse(asker.TryGet(route, out var lost));
+                Assert.IsTrue(ReferenceEquals(lost, null));
+
+                if (replacement == null) replacement = MakeGlobal("Replacement", targetName, false);
+                replacement.gameObject.SetActive(true);
+                Assert.IsTrue(asker.TryGet(route, out var chosen));
+                Assert.AreSame(replacement.gameObject, chosen);
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                Object.DestroyImmediate(targetName);
+            }
+        }
+
         TlTargets MakeArrowWithTip()
         {
             var arrow = Make("Arrow").AddComponent<TlTargets>();
