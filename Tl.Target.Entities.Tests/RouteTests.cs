@@ -276,6 +276,71 @@ namespace Tl.Targeting.Tests
         }
 
         [Test]
+        public void RenamedAndRemovedGlobalNamesAreLostAndCanBeClaimedAgain()
+        {
+            var asker = Make();
+            var centre = Make();
+            var replacement = Make();
+            Assert.AreEqual(Answer.Empty, Ask(asker, Path(Arena)).Answer);
+            manager.AddComponentData(centre, new GlobalName { Name = Arena });
+            Link();
+            Assert.AreEqual(centre, Go(asker, Path(Arena)));
+            Assert.AreEqual(Answer.Empty, Ask(asker, Path(Relic)).Answer);
+
+            manager.SetComponentData(centre, new GlobalName { Name = Relic });
+            var stale = Ask(asker, Path(Arena));
+            Assert.AreEqual(Answer.Lost, stale.Answer);
+            Assert.AreEqual(Entity.Null, stale.Chosen);
+            Link();
+            Assert.AreEqual(Answer.Lost, Ask(asker, Path(Arena)).Answer);
+            Assert.AreEqual(centre, Go(asker, Path(Relic)));
+
+            manager.AddComponentData(replacement, new GlobalName { Name = Arena });
+            Link();
+            Assert.AreEqual(replacement, Go(asker, Path(Arena)));
+            Assert.AreEqual(centre, Go(asker, Path(Relic)));
+
+            manager.RemoveComponent<GlobalName>(centre);
+            stale = Ask(asker, Path(Relic));
+            Assert.AreEqual(Answer.Lost, stale.Answer);
+            Assert.AreEqual(Entity.Null, stale.Chosen);
+            Link();
+            Assert.AreEqual(Answer.Lost, Ask(asker, Path(Relic)).Answer);
+            Assert.AreEqual(replacement, Go(asker, Path(Arena)));
+            Assert.IsTrue(manager.Exists(centre));
+
+            manager.RemoveComponent<GlobalName>(replacement);
+            Link();
+            stale = Ask(asker, Path(Arena));
+            Assert.AreEqual(Answer.Lost, stale.Answer);
+            Assert.AreEqual(Entity.Null, stale.Chosen);
+            Assert.AreEqual(Answer.Lost, Ask(asker, Path(Relic)).Answer);
+        }
+
+        [Test]
+        public void DisabledGlobalOwnerStillReservesTheNameUntilItIsRemoved()
+        {
+            var asker = Make();
+            var owner = Make();
+            var next = Make();
+            manager.AddComponentData(owner, new GlobalName { Name = Arena });
+            Link();
+            manager.AddComponent<Disabled>(owner);
+            manager.AddComponentData(next, new GlobalName { Name = Arena });
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error, "Tl Targets: two objects have the same global name. Routes find the first one.");
+            Link();
+            var lost = Ask(asker, Path(Arena));
+            Assert.AreEqual(Answer.Lost, lost.Answer);
+            Assert.AreEqual(Entity.Null, lost.Chosen);
+            manager.RemoveComponent<Disabled>(owner);
+            Link();
+            Assert.AreEqual(owner, Go(asker, Path(Arena)));
+            manager.RemoveComponent<GlobalName>(owner);
+            Link();
+            Assert.AreEqual(next, Go(asker, Path(Arena)));
+        }
+
+        [Test]
         public void RandomRoutesMatchASecondWayOfFindingTheAnswer()
         {
             var random = new Random(7);
