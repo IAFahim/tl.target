@@ -7,27 +7,6 @@ using Unity.Transforms;
 
 namespace Tl.Targeting.Clips
 {
-    [InternalBufferCapacity(0)]
-    public struct MoveToRun : IBufferElementData
-    {
-        public Entity Held;
-        public RouteMemory Memory;
-        public float3 LastPlace;
-        public float3 Step;
-        public ushort Track;
-        public ushort ClipStart;
-        public ushort Within;
-        public Holding Holding;
-        public bool KnowsPlace;
-    }
-
-    public enum Holding : byte
-    {
-        Nobody = 0,
-        Someone = 1,
-        Over = 2
-    }
-
     [BurstCompile]
     [UpdateInGroup(typeof(global::Tl.TlSimulationGroup), OrderLast = true)]
     public partial struct MoveToSystem : ISystem
@@ -41,31 +20,37 @@ namespace Tl.Targeting.Clips
         ComponentLookup<LocalToWorld> stills;
         ComponentLookup<Parent> parents;
         ComponentTypeHandle<MoveToNow> orders;
+        ComponentTypeHandle<MoveToPlace> next;
         ComponentTypeHandle<LocalTransform> transforms;
         BufferTypeHandle<MoveToRun> runs;
+        BufferTypeHandle<MoveToRunBefore> before;
+        BufferTypeHandle<MoveToPast> past;
         EntityTypeHandle entities;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             withoutRuns = new EntityQueryBuilder(Allocator.Temp).WithAll<MoveToNow, LocalTransform>().WithNone<MoveToRun>().Build(ref state);
-            movers = new EntityQueryBuilder(Allocator.Temp).WithAll<MoveToNow>().WithAllRW<LocalTransform, MoveToRun>().Build(ref state);
+            movers = new EntityQueryBuilder(Allocator.Temp).WithAllRW<MoveToNow, MoveToPlace>().WithAllRW<MoveToRun, MoveToRunBefore>().WithAllRW<MoveToPast, LocalTransform>().Build(ref state);
             lookup = new TargetLookup(ref state);
             versions = new TargetVersions(ref state);
             parts = state.GetComponentLookup<PartOf>(true);
             places = state.GetComponentLookup<LocalTransform>(true);
             stills = state.GetComponentLookup<LocalToWorld>(true);
             parents = state.GetComponentLookup<Parent>(true);
-            orders = state.GetComponentTypeHandle<MoveToNow>(true);
+            orders = state.GetComponentTypeHandle<MoveToNow>(false);
+            next = state.GetComponentTypeHandle<MoveToPlace>(false);
             transforms = state.GetComponentTypeHandle<LocalTransform>(false);
             runs = state.GetBufferTypeHandle<MoveToRun>(false);
+            before = state.GetBufferTypeHandle<MoveToRunBefore>(false);
+            past = state.GetBufferTypeHandle<MoveToPast>(false);
             entities = state.GetEntityTypeHandle();
         }
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
-            if (!withoutRuns.IsEmptyIgnoreFilter) state.EntityManager.AddComponent<MoveToRun>(withoutRuns);
+            if (!withoutRuns.IsEmptyIgnoreFilter) state.EntityManager.AddComponent(withoutRuns, MoveToHistory.Parts);
             if (movers.IsEmptyIgnoreFilter) return;
             versions.AddMissing(ref state);
             lookup.Update(ref state);
@@ -74,8 +59,11 @@ namespace Tl.Targeting.Clips
             stills.Update(ref state);
             parents.Update(ref state);
             orders.Update(ref state);
+            next.Update(ref state);
             transforms.Update(ref state);
             runs.Update(ref state);
+            before.Update(ref state);
+            past.Update(ref state);
             entities.Update(ref state);
             state.Dependency = versions.RaiseChanged(ref state, state.Dependency);
             state.Dependency = new DecideJob
@@ -83,12 +71,16 @@ namespace Tl.Targeting.Clips
                 Lookup = lookup,
                 Parts = parts,
                 Places = new WorldPlaces { Locals = places, Stills = stills, Parents = parents },
-                Orders = orders,
-                Runs = runs,
                 Entities = entities,
-                SecondsPerTick = state.WorldUnmanaged.Time.DeltaTime
+                Orders = orders,
+                Next = next,
+                Runs = runs,
+                Before = before,
+                Past = past,
+                SecondsPerTick = state.WorldUnmanaged.Time.DeltaTime,
+                Since = state.LastSystemVersion
             }.ScheduleParallel(movers, state.Dependency);
-            state.Dependency = new MoveJob { Runs = runs, Transforms = transforms }.ScheduleParallel(movers, state.Dependency);
+            state.Dependency = new MoveJob { Next = next, Transforms = transforms, Since = state.LastSystemVersion }.ScheduleParallel(movers, state.Dependency);
         }
 
         [BurstCompile]
@@ -97,71 +89,73 @@ namespace Tl.Targeting.Clips
             public TargetLookup Lookup;
             [ReadOnly] public ComponentLookup<PartOf> Parts;
             public WorldPlaces Places;
-            [ReadOnly] public ComponentTypeHandle<MoveToNow> Orders;
             [ReadOnly] public EntityTypeHandle Entities;
+            public ComponentTypeHandle<MoveToNow> Orders;
+            public ComponentTypeHandle<MoveToPlace> Next;
             public BufferTypeHandle<MoveToRun> Runs;
+            public BufferTypeHandle<MoveToRunBefore> Before;
+            public BufferTypeHandle<MoveToPast> Past;
             public float SecondsPerTick;
+            public uint Since;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
+                if (!chunk.DidChange(ref Orders, Since)) return;
                 var orders = chunk.GetNativeArray(ref Orders);
+                var next = chunk.GetNativeArray(ref Next);
                 var entities = chunk.GetNativeArray(Entities);
                 var runs = chunk.GetBufferAccessor(ref Runs);
+                var before = chunk.GetBufferAccessor(ref Before);
+                var past = chunk.GetBufferAccessor(ref Past);
                 for (var row = 0; row < chunk.Count; row++)
-                    Decide(entities[row], orders[row].Orders, runs[row]);
+                {
+                    var now = orders[row].Orders;
+                    if (now.Count == 0) continue;
+                    orders[row] = default;
+                    var history = new MoveToHistory { Runs = runs[row], Before = before[row], Past = past[row] };
+                    next[row] = Decide(entities[row], now, ref history);
+                }
             }
 
-            void Decide(Entity self, in MoveToOrders orders, DynamicBuffer<MoveToRun> runs)
+            MoveToPlace Decide(Entity self, in MoveToOrders orders, ref MoveToHistory history)
             {
-                var old = runs.Length;
-                if (old == 0 && orders.Count == 0) return;
+                var place = default(MoveToPlace);
+                history.Undo(orders, ref place);
+                var from = place.IsNew ? place.Position : Places.Locals[self].Position;
+                var way = float3.zero;
+                var used = default(FixedList64Bytes<ulong>);
                 for (var i = 0; i < orders.Count; i++)
                 {
                     var order = orders[i];
-                    var ticks = Continue(runs, ref old, in order, out var run);
-                    run.Track = order.Track;
-                    run.ClipStart = order.ClipStart;
-                    run.Within = order.Within;
-                    run.Step = ticks > 0 ? StepOf(self, in order, ticks, ref run) : float3.zero;
-                    runs.Add(run);
+                    if (order.Backward) continue;
+                    var at = history.Begin(order, ref used);
+                    var old = history.Runs[at];
+                    var run = old;
+                    (run.Within, run.Ended) = (order.Within, order.Ends);
+                    var step = StepOf(self, order, ref run);
+                    history.Go(at, old, run, order.First);
+                    if (step.Equals(float3.zero)) continue;
+                    history.Add(run, MoveToChange.Moved, from);
+                    way += step;
+                    place = new MoveToPlace { Position = from + way, IsNew = true };
                 }
-                runs.RemoveRange(0, old);
+                return place;
             }
 
-            static int Continue(DynamicBuffer<MoveToRun> runs, ref int old, in MoveToOrder order, out MoveToRun run)
-            {
-                var best = -1;
-                var ticks = int.MaxValue;
-                for (var i = 0; i < old; i++)
-                {
-                    if (runs[i].Track != order.Track || runs[i].ClipStart != order.ClipStart) continue;
-                    var passed = order.Backward ? runs[i].Within - order.Within : order.Within - runs[i].Within;
-                    if (passed < 0 || passed >= ticks) continue;
-                    best = i;
-                    ticks = passed;
-                }
-                run = best < 0 ? default : runs[best];
-                if (best >= 0)
-                {
-                    runs.RemoveAt(best);
-                    old--;
-                }
-                return order.Backward ? 0 : best < 0 ? 1 : ticks;
-            }
-
-            float3 StepOf(Entity self, in MoveToOrder order, int ticks, ref MoveToRun run)
+            float3 StepOf(Entity self, in MoveToOrder order, ref MoveToRun run)
             {
                 var here = Places.Of(self, out var parentTurn, out var parentScale);
-                if (TryFind(self, in order, ref run, out var target))
+                var place = run.LastPlace;
+                if (TryFind(self, order, ref run, out var target))
                 {
                     if (HangsUnder(self, target)) return float3.zero;
-                    run.LastPlace = Places.Of(target, out _, out _);
-                    run.KnowsPlace = true;
+                    place = Places.Of(target, out _, out _);
+                    if (order.FinishAtLastPlace) (run.LastPlace, run.KnowsPlace) = (place, true);
                 }
-                else if (!order.FinishAtLastPlace || !run.KnowsPlace) return float3.zero;
-                var way = run.LastPlace - here;
+                else if (!run.KnowsPlace) return float3.zero;
+                var way = place - here;
                 var distance = math.length(way);
-                var length = math.min(order.Speed * SecondsPerTick * ticks, distance - order.StopAt);
+                var length = math.min(order.Speed * SecondsPerTick * (order.Within - order.First + 1), distance - order.StopAt);
                 if (!(length > 0f) || parentScale == 0f) return float3.zero;
                 return math.mul(math.inverse(parentTurn), way * (length / distance)) / parentScale;
             }
@@ -204,22 +198,23 @@ namespace Tl.Targeting.Clips
         [BurstCompile]
         struct MoveJob : IJobChunk
         {
-            [ReadOnly] public BufferTypeHandle<MoveToRun> Runs;
+            public ComponentTypeHandle<MoveToPlace> Next;
             public ComponentTypeHandle<LocalTransform> Transforms;
+            public uint Since;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                var runs = chunk.GetBufferAccessor(ref Runs);
-                var moved = default(NativeArray<LocalTransform>);
+                if (!chunk.DidChange(ref Next, Since)) return;
+                var next = chunk.GetNativeArray(ref Next);
+                var transforms = default(NativeArray<LocalTransform>);
                 for (var row = 0; row < chunk.Count; row++)
                 {
-                    var step = float3.zero;
-                    foreach (var run in runs[row]) step += run.Step;
-                    if (step.x == 0f && step.y == 0f && step.z == 0f) continue;
-                    if (!moved.IsCreated) moved = chunk.GetNativeArray(ref Transforms);
-                    var transform = moved[row];
-                    transform.Position += step;
-                    moved[row] = transform;
+                    if (!next[row].IsNew) continue;
+                    if (!transforms.IsCreated) transforms = chunk.GetNativeArray(ref Transforms);
+                    var transform = transforms[row];
+                    transform.Position = next[row].Position;
+                    transforms[row] = transform;
+                    next[row] = default;
                 }
             }
         }

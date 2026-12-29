@@ -47,6 +47,14 @@ Both have a **To** field with three parts. The first is the route, and a new cli
 
 At most 4 of the same clip run on one entity at once. Where two clips overlap on one track, an entity runs both, and a GameObject runs the first one until it ends.
 
+### Going back
+
+When a timeline plays backward, both clips undo exactly what they did, on entities and on GameObjects. N steps back bring back the state from N steps ago: Move To walks the same way back, also when it chased someone who moved, and Set Target puts the old role back.
+
+- **Memory.** An object with Move To remembers at most its last 800 changes, 20 bytes each on an entity. When the list is full, the oldest 200 go. A step to someone who stands still is one change, to someone who moves it is two. At 60 ticks a second, one Move To can go back at least 10 seconds, or 5 behind someone who keeps moving. On an entity, Set Target remembers the last 32 changes to it. Older steps are not undone exactly.
+- **Order.** Another system that moves the same object in the same step has to undo its own part. tl can't do that for you.
+- **A timeline that starts out backward** has nothing to undo.
+
 ## Install
 
 Package Manager > **+** > **Install package from git URL**.
@@ -77,7 +85,7 @@ Tick **Drop On Death** on the sword's **Tl > Targets**, and a killed character l
 | `commands.TlDestroy(character)` on an entity, with tl installed | `DropOnDeathSystem`, at the end of the fixed step |
 | `TlDestroy` or `DestroyEntity` on the `EntityManager` | your own `Parts.DropWhatStays(manager, character)` on the line before |
 
-A plain `Destroy(character)`, or `DestroyEntity` in a command buffer, takes the sword along. With tl's rewind, `KeepTargets` and `TlDestroy`, going back brings the character back with the sword in the hand.
+A plain `Destroy(character)`, or `DestroyEntity` in a command buffer, takes the sword along. So does `TlDestroy` while the whole world goes backward: the character was never there, so its sword wasn't either. When only one timeline plays backward, use `DestroyEntity` for what it spawned. With tl's rewind, `KeepTargets` and `TlDestroy`, going back brings the character back with the sword in the hand.
 
 ## Normal GameObjects
 
@@ -119,7 +127,7 @@ With tl's rewind, call this once when you create the buffer, or the roles don't 
 
 A system keeps a `TargetLookup`, created with `new TargetLookup(ref state)` in `OnCreate` and refreshed with `Update(ref state)` in `OnUpdate`. `lookup.TryGet(self, TargetRole.Target, out var found)` also checks that the entity still exists. It looks at most 16 levels up from a part.
 
-**Follow** remembers its answer. Every object with Targets has a `TargetVersion`, a number that only goes up when its chunk of entities changes. The clip adds up the numbers along its path and looks the target up again only when the sum is different. Nothing has to raise the number by hand: `SetComponentData`, a job, a destroyed object and a rewind are all noticed. In your own system, use `TargetVersions` with a `RouteMemory` in the same way as `MoveToSystem`.
+**Follow** remembers its answer. Every object with Targets has a `TargetVersion`, a number made from its roles, its parts and what it belongs to. The same state always gives the same number, so going back in time brings the old number back too. The clip adds up the numbers along its path and looks the target up again only when the sum is different. Nothing has to change the number by hand: `SetComponentData`, a job, a destroyed object and a rewind are all noticed. In your own system, use `TargetVersions` with a `RouteMemory` in the same way as `MoveToSystem`.
 
 To pick something up in a job, set and enable `AttachTo` on it, with the holder and a grip name. An empty holder drops it. It takes effect at the next linking moment. `Parts.Attach` and `Parts.Detach` do it at once on the main thread. The thing then belongs to its holder and is destroyed with it. It doesn't parent its transform. With `KeepTargets`, rewind puts it back in the hand, or takes it out again.
 
@@ -135,7 +143,7 @@ One difference: a GameObject looks at its parent now, so an object moved under s
 | `Tl.Target.Editor` | the route picker and the numbers of names |
 | `Tl.Target.Clips` | the clips, only when tl is installed |
 | `Tl.Target.Clips.Entities`, `Tl.Target.Clips.GameObject`, `Tl.Target.Clips.Editor` | what runs and shows the clips |
-| the folders that end in `Tests` | the tests |
+| the folders that end in `Tests` | the tests. `Tl.Target.GoesBack.Tests` plays every clip forward and back and compares each tick |
 | `Checks~` | runs most of those tests without Unity |
 
 ## Tests

@@ -43,7 +43,7 @@ namespace Tl.Targeting
 
         public readonly bool TryChoose(Entity self, Choice choice, ref RouteMemory memory, out Entity found)
         {
-            if (memory.Count != 0 && memory.Route == choice.First && TrySum(in memory, out var sum) && sum == memory.Sum)
+            if (memory.Count != 0 && memory.Route == choice.First && TrySum(in memory, out var sum) && sum == memory.Whole)
             {
                 found = memory.Found;
                 return true;
@@ -54,20 +54,21 @@ namespace Tl.Targeting
                 memory = path.IsTooHard ? default : path.Memory;
                 memory.Found = found;
                 memory.Route = choice.First;
-                if (memory.Count != 0 && !TrySum(in memory, out memory.Sum)) memory = default;
+                if (memory.Count != 0 && TrySum(in memory, out var now)) memory.Whole = now;
+                else memory = default;
                 return true;
             }
             memory = default;
             return TryElse(self, choice, out found);
         }
 
-        readonly bool TrySum(in RouteMemory memory, out uint sum)
+        readonly bool TrySum(in RouteMemory memory, out ulong sum)
         {
             sum = 0;
             for (var i = 0; i < memory.Count; i++)
             {
                 if (!versions.TryGetComponent(memory[i], out var version)) return false;
-                sum += version.Value;
+                sum += version.Whole;
             }
             return true;
         }
