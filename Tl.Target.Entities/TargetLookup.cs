@@ -32,6 +32,19 @@ namespace Tl.Targeting
             return TryGet(self, choice.First, out found) || TryElse(self, choice, out found);
         }
 
+        public readonly bool TryChooseForLock(Entity self, Choice choice, ref RouteMemory memory, out Entity found)
+        {
+            memory = default;
+            var selected = choice.First;
+            if (!TryGet(self, selected, out found))
+            {
+                if (!TryElse(self, choice, out found)) return false;
+                selected = choice.Else;
+            }
+            memory.Route = selected;
+            return true;
+        }
+
         readonly bool TryElse(Entity self, Choice choice, out Entity found)
         {
             found = Entity.Null;

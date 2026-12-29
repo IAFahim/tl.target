@@ -139,6 +139,44 @@ namespace Tl.Targeting.Clips.Tests
             Near(20f, mover);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LockKeepsTheAimPolicyOfTheActuallySelectedRoute(bool initiallyHidden)
+        {
+            var owner = Thing("Owner", 100f);
+            var rival = Thing("Rival", -100f);
+            var follows = Thing("Follow owner", 0f, typeof(TlMoveTo));
+            var locked = Thing("Lock owner", 0f, typeof(TlMoveTo));
+            var fallback = Thing("Lock fallback owner", 0f, typeof(TlMoveTo));
+            var aimed = Thing("Lock target", 0f, typeof(TlMoveTo));
+            var fallbackAimed = Thing("Lock fallback target", 0f, typeof(TlMoveTo));
+            follows.Owner = locked.Owner = fallback.Owner = owner.gameObject;
+            aimed.Target = fallbackAimed.Target = owner.gameObject;
+            Clip(follows, 0, 2, Go(TargetRole.Owner));
+            Clip(locked, 0, 2, Go(TargetRole.Owner, Take.Lock));
+            Clip(fallback, 0, 2, Go(TargetRole.Target, Take.Lock, TargetRole.Owner));
+            Clip(aimed, 0, 2, Go(TargetRole.Target, Take.Lock));
+            Clip(fallbackAimed, 0, 2, Go(TargetRole.Owner, Take.Lock, TargetRole.Target));
+            owner.Untargetable = initiallyHidden;
+            At(2);
+            foreach (var actor in new[] { follows, locked, fallback }) Near(3f, actor);
+            var initialAim = initiallyHidden ? 0f : 3f;
+            Near(initialAim, aimed);
+            Near(initialAim, fallbackAimed);
+            fallback.Target = rival.gameObject;
+            if (!initiallyHidden) fallbackAimed.Owner = rival.gameObject;
+            owner.Untargetable = true;
+            At(5);
+            foreach (var actor in new[] { follows, locked, fallback }) Near(6f, actor);
+            Near(initialAim, aimed);
+            Near(initialAim, fallbackAimed);
+            owner.Untargetable = false;
+            At(8);
+            foreach (var actor in new[] { follows, locked, fallback }) Near(9f, actor);
+            Near(initialAim + 3f, aimed);
+            Near(initialAim + 3f, fallbackAimed);
+        }
+
         [Test]
         public void NothingChasesWhatHangsUnderIt()
         {

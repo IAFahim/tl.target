@@ -15,6 +15,7 @@ namespace Tl.Targeting.Clips
             public bool Over;
             public bool KnowsPlace;
             public GameObject Held;
+            public Route Selected;
             public Vector3 LastPlace;
         }
 
@@ -80,7 +81,7 @@ namespace Tl.Targeting.Clips
         {
             if (choice.Take == Take.Follow) return TlTargets.TryChoose(gameObject, choice, out target);
             target = null;
-            if (!run.Picked) run.Picked = TlTargets.TryChoose(gameObject, choice, out run.Held);
+            if (!run.Picked) run.Picked = TlTargets.TryChoose(gameObject, choice, out run.Held, out run.Selected);
             if (!run.Picked || run.Over) return false;
             if (run.Held == null || !run.Held.activeInHierarchy)
             {
@@ -88,7 +89,7 @@ namespace Tl.Targeting.Clips
                 return false;
             }
             target = run.Held;
-            return target == gameObject || !TlTargets.IsUntargetable(target);
+            return !run.Selected.IsSelf && !run.Selected.IsAimed || target == gameObject || !TlTargets.IsUntargetable(target);
         }
     }
 }

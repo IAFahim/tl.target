@@ -28,6 +28,59 @@ namespace Tl.Targeting.Tests
         public void SelfIsTheRoleOfAnythingSavedWithoutOne() => Assert.AreEqual(TargetRole.Self, default(TargetRole));
 
         [Test]
+        public void ChoosingReportsTheRouteThatWonEvenWhenBothReachTheSameObject()
+        {
+            var actor = Make("Actor").AddComponent<TlTargets>();
+            var owner = Make("Owner").AddComponent<TlTargets>();
+            actor.Owner = owner.gameObject;
+            var choice = new Choice { Route = TargetRole.Target, Else = TargetRole.Owner };
+            Assert.IsTrue(TlTargets.TryChoose(actor.gameObject, choice, out var found, out var selected));
+            Assert.AreSame(owner.gameObject, found);
+            Assert.AreEqual(Route.To(TargetRole.Owner), selected);
+            Assert.IsFalse(selected.IsAimed);
+
+            actor.Target = owner.gameObject;
+            Assert.IsTrue(TlTargets.TryChoose(actor.gameObject, choice, out found, out selected));
+            Assert.AreSame(owner.gameObject, found);
+            Assert.AreEqual(Route.To(TargetRole.Target), selected);
+            Assert.IsTrue(selected.IsAimed);
+
+            owner.Untargetable = true;
+            Assert.IsTrue(TlTargets.TryChoose(actor.gameObject, choice, out found, out selected));
+            Assert.AreSame(owner.gameObject, found);
+            Assert.AreEqual(Route.To(TargetRole.Owner), selected);
+
+            actor.Owner = actor.gameObject;
+            Assert.IsFalse(TlTargets.TryChoose(actor.gameObject, choice, out found, out selected));
+            Assert.IsTrue(ReferenceEquals(found, null));
+            Assert.AreEqual(default(Route), selected);
+            choice.Else = TargetRole.Me;
+            Assert.IsTrue(TlTargets.TryChoose(actor.gameObject, choice, out found, out selected));
+            Assert.AreSame(actor.gameObject, found);
+            Assert.AreEqual(Route.To(TargetRole.Me), selected);
+        }
+
+        [Test]
+        public void AimPolicyIncludesEveryPositionInARouteButNotNamedOrOwnershipSteps()
+        {
+            ushort[] others = { (ushort)TargetRole.Owner, Route.FirstName, Route.FirstGlobalName, (ushort)TargetRole.Me };
+            Assert.IsFalse(default(Route).IsAimed);
+            for (var count = 1; count <= Route.MostSteps; count++)
+            {
+                for (var aimedAt = -1; aimedAt < count; aimedAt++)
+                {
+                    foreach (var aimedStep in new[] { TargetRole.Target, TargetRole.Custom })
+                    {
+                        var route = default(Route);
+                        for (var step = 0; step < count; step++)
+                            route = route.Then(step == aimedAt ? (ushort)aimedStep : others[step]);
+                        Assert.AreEqual(aimedAt >= 0, route.IsAimed);
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void EachRoleFindsItsOwnObject()
         {
             var arrow = Make("Arrow");

@@ -166,6 +166,45 @@ namespace Tl.Targeting.Clips.Tests
             Near(10f, 0f, locked);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LockUsesTheAimPolicyOfTheRouteItActuallySelected(bool initiallyHidden)
+        {
+            Play(Timeline("a-follow", 60, false, Track(0, 60, Go(TargetRole.Owner))),
+                Timeline("b-owner-lock", 60, false, Track(0, 60, Go(TargetRole.Owner, Take.Lock))),
+                Timeline("c-fallback-lock", 60, false, Track(0, 60, Go(TargetRole.Target, Take.Lock, other: TargetRole.Owner))),
+                Timeline("d-aim-lock", 60, false, Track(0, 60, Go(TargetRole.Target, Take.Lock))),
+                Timeline("e-fallback-aim", 60, false, Track(0, 60, Go(TargetRole.Owner, Take.Lock, other: TargetRole.Target))));
+            var owner = Thing(100f);
+            var follows = Mover(1, Entity.Null);
+            var locked = Mover(2, Entity.Null);
+            var fallback = Mover(3, Entity.Null);
+            var aimed = Mover(4, owner);
+            var fallbackAimed = Mover(5, owner);
+            foreach (var actor in new[] { follows, locked, fallback })
+                manager.SetComponentData(actor, new Targets { Owner = owner });
+            if (initiallyHidden) manager.AddComponent<Untargetable>(owner);
+            Run(3);
+            foreach (var actor in new[] { follows, locked, fallback }) Near(3f, 0f, actor);
+            var initialAim = initiallyHidden ? 0f : 3f;
+            Near(initialAim, 0f, aimed);
+            Near(initialAim, 0f, fallbackAimed);
+            var rival = Thing(-100f);
+            manager.SetComponentData(fallback, new Targets { Owner = owner, Target = rival });
+            if (!initiallyHidden)
+                manager.SetComponentData(fallbackAimed, new Targets { Owner = rival, Target = owner });
+            if (!initiallyHidden) manager.AddComponent<Untargetable>(owner);
+            Run(3);
+            foreach (var actor in new[] { follows, locked, fallback }) Near(6f, 0f, actor);
+            Near(initialAim, 0f, aimed);
+            Near(initialAim, 0f, fallbackAimed);
+            manager.SetComponentEnabled<Untargetable>(owner, false);
+            Run(3);
+            foreach (var actor in new[] { follows, locked, fallback }) Near(9f, 0f, actor);
+            Near(initialAim + 3f, 0f, aimed);
+            Near(initialAim + 3f, 0f, fallbackAimed);
+        }
+
         [Test]
         public void LockWaitsWhileItsTargetHidesAndPicksAgainOnTheNextLap()
         {
@@ -297,6 +336,30 @@ namespace Tl.Targeting.Clips.Tests
             Run(5);
 
             Near(place + 5f, 0f, locked);
+        }
+
+        [Test]
+        public void RewindRestoresTheLockedFallbackRouteEvenWhenBothRolesChange()
+        {
+            Play(Timeline("lock", 200, false, Track(0, 200, Go(TargetRole.Target, Take.Lock, other: TargetRole.Owner))));
+            var owner = Thing(100f);
+            var rival = Thing(-100f);
+            var locked = Mover(1, Entity.Null);
+            manager.SetComponentData(locked, new Targets { Owner = owner });
+            manager.AddComponent<Untargetable>(owner);
+            manager.SetComponentEnabled<Untargetable>(owner, false);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(3);
+            var tick = buffer.Now;
+            Near(3f, 0f, locked);
+            for (var replay = 0; replay < 2; replay++)
+            {
+                manager.SetComponentData(locked, new Targets { Target = rival, Owner = rival });
+                manager.SetComponentEnabled<Untargetable>(owner, true);
+                Run(3);
+                Near(6f, 0f, locked);
+                if (replay == 0) buffer.Rewind(manager, tick);
+            }
         }
 
         [Test]

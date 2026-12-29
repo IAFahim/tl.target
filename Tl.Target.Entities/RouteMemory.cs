@@ -24,6 +24,8 @@ namespace Tl.Targeting
         public uint Sum;
         public byte Count;
 
+        public readonly bool RequiresTargetableForLock => Route.IsSelf || Route.IsAimed;
+
         internal readonly Entity this[int index] => index switch
         {
             0 => first,
