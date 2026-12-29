@@ -75,13 +75,68 @@ namespace Tl.Targeting
         static void LetGo(EntityManager manager, Entity thing, Entity holder)
         {
             if (!manager.Exists(holder)) return;
-            var withIt = WithIt(manager, thing);
+            var withIt = new NativeList<Entity>(Allocator.Temp);
+            withIt.Add(thing);
+            if (manager.HasBuffer<LinkedEntityGroup>(thing))
+            {
+                var own = manager.GetBuffer<LinkedEntityGroup>(thing, true);
+                for (var i = 0; i < own.Length; i++)
+                    if (own[i].Value != thing) withIt.Add(own[i].Value);
+            }
+            var known = withIt.Length;
+            var above = holder;
             for (var level = 0; level <= RouteWalker.MostLevels; level++)
             {
-                if (manager.HasBuffer<LinkedEntityGroup>(holder)) Remove(manager.GetBuffer<LinkedEntityGroup>(holder), withIt);
+                if (manager.HasBuffer<LinkedEntityGroup>(above))
+                {
+                    var group = manager.GetBuffer<LinkedEntityGroup>(above, true);
+                    for (var i = 1; i < group.Length; i++)
+                        if (IsInside(manager, thing, group[i].Value)) AddOnce(ref withIt, group[i].Value);
+                }
+                if (!TryGetWhole(manager, above, out above)) break;
+            }
+            for (var i = 1; i < withIt.Length; i++)
+            {
+                var member = withIt[i];
+                if (!IsInside(manager, thing, member) || !manager.HasBuffer<LinkedEntityGroup>(member)) continue;
+                var group = manager.GetBuffer<LinkedEntityGroup>(member, true);
+                for (var j = 1; j < group.Length; j++)
+                {
+                    var child = group[j].Value;
+                    if (manager.Exists(child) && (!manager.HasComponent<PartOf>(child) || IsInside(manager, thing, child)))
+                        AddOnce(ref withIt, child);
+                }
+            }
+            if (withIt.Length > known)
+            {
+                if (!manager.HasBuffer<LinkedEntityGroup>(thing)) manager.AddBuffer<LinkedEntityGroup>(thing).Add(thing);
+                var own = manager.GetBuffer<LinkedEntityGroup>(thing);
+                for (var i = known; i < withIt.Length; i++) own.Add(withIt[i]);
+            }
+            for (var level = 0; level <= RouteWalker.MostLevels; level++)
+            {
+                if (manager.HasBuffer<LinkedEntityGroup>(holder)) Remove(manager.GetBuffer<LinkedEntityGroup>(holder), withIt.AsArray());
                 if (!TryGetWhole(manager, holder, out holder)) break;
             }
             withIt.Dispose();
+        }
+
+        static bool IsInside(EntityManager manager, Entity thing, Entity part)
+        {
+            if (!manager.Exists(part)) return false;
+            for (var level = 0; level < RouteWalker.MostLevels; level++)
+            {
+                if (!TryGetWhole(manager, part, out part)) return false;
+                if (part == thing) return true;
+            }
+            return false;
+        }
+
+        static void AddOnce(ref NativeList<Entity> group, Entity member)
+        {
+            for (var i = 0; i < group.Length; i++)
+                if (group[i] == member) return;
+            group.Add(member);
         }
 
         static void Remove(DynamicBuffer<LinkedEntityGroup> group, NativeArray<Entity> gone)
