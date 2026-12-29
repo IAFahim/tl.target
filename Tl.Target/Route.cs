@@ -40,6 +40,19 @@ namespace Tl.Targeting
 
         public readonly bool IsSelf => Steps == 0;
 
+        public readonly bool IsAimed
+        {
+            get
+            {
+                for (var rest = Steps; rest != 0; rest >>= 16)
+                {
+                    var step = (ushort)rest;
+                    if (step == (ushort)TargetRole.Target || step == (ushort)TargetRole.Custom) return true;
+                }
+                return false;
+            }
+        }
+
         public readonly bool EndsInMe => Steps != 0 && this[Count - 1] == (ushort)TargetRole.Me;
 
         public readonly bool IsValid

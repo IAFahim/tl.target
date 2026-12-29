@@ -95,10 +95,15 @@ namespace Tl.Targeting
         public bool TryChoose(Choice choice, out GameObject found) => TryChoose(gameObject, choice, out found);
 
         public static bool TryChoose(GameObject self, Choice choice, out GameObject found)
+            => TryChoose(self, choice, out found, out _);
+
+        public static bool TryChoose(GameObject self, Choice choice, out GameObject found, out Route selected)
         {
-            if (TryGet(self, choice.First, out found)) return true;
-            if (choice.Else.IsSelf || !TryGet(self, choice.Else, out found)) return false;
-            if (found != self || choice.Else.EndsInMe) return true;
+            selected = choice.First;
+            if (TryGet(self, selected, out found)) return true;
+            selected = choice.Else;
+            if (!selected.IsSelf && TryGet(self, selected, out found) && (found != self || selected.EndsInMe)) return true;
+            selected = default;
             found = null;
             return false;
         }

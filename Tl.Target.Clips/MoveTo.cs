@@ -1,5 +1,7 @@
 using System.ComponentModel;
 
+[assembly: Tl.Unity.TlMenuEntries]
+
 namespace Tl.Targeting.Clips
 {
     [TlClip("Target/Move To")]
@@ -26,10 +28,15 @@ namespace Tl.Targeting.Clips
         public float StopAt;
         public ushort Track;
         public ushort ClipStart;
+        public ushort First;
         public ushort Within;
         public Take Take;
         public bool FinishAtLastPlace;
         public bool Backward;
+        public bool Begins;
+        public bool Ends;
+
+        public readonly uint Key => ClipKey.Of(Choice, Track, ClipStart, FinishAtLastPlace ? 1ul : 0ul);
 
         public readonly Choice Choice => new Choice { Route = Route, Else = Else, Take = Take };
     }
@@ -44,25 +51,50 @@ namespace Tl.Targeting.Clips
         MoveToOrder third;
         MoveToOrder fourth;
 
-        public readonly MoveToOrder this[int index] => index switch
+        public MoveToOrder this[int index]
         {
-            0 => first,
-            1 => second,
-            2 => third,
-            _ => fourth
-        };
+            readonly get => index switch
+            {
+                0 => first,
+                1 => second,
+                2 => third,
+                _ => fourth
+            };
+            private set
+            {
+                switch (index)
+                {
+                    case 0: first = value; break;
+                    case 1: second = value; break;
+                    case 2: third = value; break;
+                    default: fourth = value; break;
+                }
+            }
+        }
 
         public void Add(in MoveToOrder order)
         {
-            switch (Count)
+            if (Count < Most) this[Count++] = order;
+        }
+
+        public void GoOn(in MoveToOrders next)
+        {
+            var before = Count;
+            for (var i = 0; i < next.Count; i++)
+                if (!TryGoOn(next[i], before)) Add(next[i]);
+        }
+
+        bool TryGoOn(in MoveToOrder next, int before)
+        {
+            for (var i = 0; i < before; i++)
             {
-                case 0: first = order; break;
-                case 1: second = order; break;
-                case 2: third = order; break;
-                case 3: fourth = order; break;
-                default: return;
+                var order = this[i];
+                if (next.Begins || order.Backward != next.Backward || next.Within != order.Within + (next.Backward ? -1 : 1) || order.Key != next.Key) continue;
+                (order.Within, order.Ends) = (next.Within, next.Ends);
+                this[i] = order;
+                return true;
             }
-            Count++;
+            return false;
         }
     }
 
@@ -81,8 +113,11 @@ namespace Tl.Targeting.Clips
                 StopAt = frame.Clip.StopAt,
                 FinishAtLastPlace = frame.Clip.FinishAtLastPlace,
                 Backward = frame.IsBackward,
+                Begins = !frame.IsBackward && (frame.WithinClip == 0 || frame.Has(FrameFlags.Synthetic)),
+                Ends = frame.WithinClip + 1 == frame.ClipLength,
                 Track = frame.TrackIndex,
                 ClipStart = (ushort)(frame.Tick - frame.WithinClip),
+                First = frame.WithinClip,
                 Within = frame.WithinClip
             });
             return orders;
@@ -97,9 +132,7 @@ namespace Tl.Targeting.Clips
             for (var i = 0; i < next.Count; i++) total.Add(next[i]);
         }
 
-        public static void Apply(in MoveToOrders total, ref MoveToNow now) => now.Orders = total;
-
-        public static void Idle(ref MoveToNow now) => now.Orders.Count = 0;
+        public static void Apply(in MoveToOrders total, ref MoveToNow now) => now.Orders.GoOn(total);
     }
 
     [TlState]

@@ -86,6 +86,127 @@ namespace Tl.Targeting.Tests
         void Want(Entity self, Route route, Route other = default) => manager.SetComponentData(self, new Remembers { Choice = new Choice { Route = route, Else = other } });
 
         [Test]
+        public void CopiedRouteMemoryDoesNotAnswerForThePreviousActor()
+        {
+            Entity player = Make(), other = Make(), wolf = Make(), bear = Make();
+            Aim(player, wolf);
+            Aim(other, bear);
+            Want(player, TargetRole.Target);
+            Want(other, TargetRole.Target);
+            var saved = Ask(player);
+            Assert.AreEqual(wolf, saved.Found);
+            Assert.AreEqual(2, saved.Memory.Count);
+            Assert.AreEqual(bear, Ask(other).Found);
+
+            manager.SetComponentData(other, saved);
+            Assert.AreEqual(bear, Ask(other).Found);
+            Assert.AreEqual(wolf, Ask(player).Found);
+        }
+
+        [Test]
+        public void CopiedMeRouteBelongsToTheNewCaller()
+        {
+            Entity player = Make(), other = Make();
+            Want(player, TargetRole.Me);
+            Want(other, TargetRole.Me);
+            var saved = Ask(player);
+            Assert.AreEqual(player, saved.Found);
+            Assert.AreEqual(1, saved.Memory.Count);
+            manager.SetComponentData(other, saved);
+            Assert.AreEqual(other, Ask(other).Found);
+            Assert.AreEqual(player, Ask(player).Found);
+        }
+
+        [Test]
+        public void TransferredMemoriesMatchTheWalkForEveryLiveCaller()
+        {
+            var random = new System.Random(73);
+            var players = new Entity[12];
+            var targets = new Entity[12];
+            for (var i = 0; i < players.Length; i++)
+            {
+                players[i] = Make();
+                targets[i] = Make();
+                Aim(players[i], targets[i]);
+                Want(players[i], TargetRole.Target);
+            }
+            for (var i = 0; i < players.Length; i++) Assert.AreEqual(targets[i], Ask(players[i]).Found);
+            for (var i = 0; i < 96; i++)
+            {
+                var from = random.Next(players.Length);
+                var to = (from + random.Next(1, players.Length)) % players.Length;
+                var remembered = Ask(players[from]);
+                Assert.AreEqual(targets[from], remembered.Found);
+                manager.SetComponentData(players[to], remembered);
+                Assert.AreEqual(targets[to], Ask(players[to]).Found);
+                Assert.AreEqual(targets[from], Ask(players[from]).Found);
+            }
+        }
+
+        [Test]
+        public void RememberedAncestorSurvivesADetachedFixedPartAndItsReplacement()
+        {
+            Entity player = Make(), hand = Make(), fallback = Make(), original = Make();
+            manager.SetComponentData(hand, new PartOf { Whole = player });
+            manager.SetComponentData(fallback, new PartOf { Whole = player });
+            manager.SetComponentData(original, new PartOf { Whole = hand });
+            manager.AddBuffer<FixedPart>(player).Add(new FixedPart { Is = fallback, Name = Grip });
+            manager.AddBuffer<FixedPart>(hand).Add(new FixedPart { Is = original, Name = Grip });
+            Want(hand, Route.To(Grip));
+            var first = Ask(hand);
+            Assert.AreEqual(original, first.Found);
+            Assert.AreEqual(3, first.Memory.Count);
+
+            Parts.Detach(manager, original);
+            Assert.AreEqual(fallback, Ask(hand).Found);
+            Assert.IsTrue(Parts.Attach(manager, original, hand, 0));
+            Assert.AreEqual(original, Ask(hand).Found);
+            Parts.Detach(manager, original);
+            Assert.AreEqual(fallback, Ask(hand).Found);
+
+            manager.DestroyEntity(original);
+            var replacement = Make();
+            Assert.AreEqual(original.Index, replacement.Index);
+            Assert.AreNotEqual(original.Version, replacement.Version);
+            Assert.AreEqual(fallback, Ask(hand).Found);
+            Assert.IsTrue(Parts.Attach(manager, replacement, hand, 0));
+            Assert.AreEqual(fallback, Ask(hand).Found);
+            Assert.IsTrue(manager.Exists(fallback) && manager.Exists(replacement));
+        }
+
+        [Test]
+        public void AFixedPartDetachedBitAloneInvalidatesTheRememberedRoute()
+        {
+            Entity player = Make(), hand = Make(), fallback = Make(), original = Make();
+            manager.SetComponentData(hand, new PartOf { Whole = player });
+            manager.SetComponentData(fallback, new PartOf { Whole = player });
+            manager.SetComponentData(original, new PartOf { Whole = hand });
+            manager.AddBuffer<FixedPart>(player).Add(new FixedPart { Is = fallback, Name = Grip });
+            manager.AddBuffer<FixedPart>(hand).Add(new FixedPart { Is = original, Name = Grip });
+            Want(hand, Route.To(Grip));
+            var attached = Ask(hand);
+            Assert.AreEqual(original, attached.Found);
+            Assert.AreEqual(3, attached.Memory.Count);
+            var version = manager.GetComponentData<TargetVersion>(hand).Value;
+
+            var fixedParts = manager.GetBuffer<FixedPart>(hand);
+            var slot = fixedParts[0];
+            slot.Detached = true;
+            fixedParts[0] = slot;
+            Assert.AreEqual(fallback, Ask(hand).Found);
+            Assert.AreNotEqual(version, manager.GetComponentData<TargetVersion>(hand).Value);
+
+            fixedParts = manager.GetBuffer<FixedPart>(hand);
+            slot = fixedParts[0];
+            slot.Detached = false;
+            fixedParts[0] = slot;
+            var restored = Ask(hand);
+            Assert.AreEqual(original, restored.Found);
+            Assert.AreEqual(version, manager.GetComponentData<TargetVersion>(hand).Value);
+            Assert.AreEqual(attached.Memory.Sum, restored.Memory.Sum);
+        }
+
+        [Test]
         public void LegNoticesEveryChangeOnItsPath()
         {
             Entity player = Make(), leg = Make(), wolf = Make(), bear = Make(), other = Make();
@@ -132,7 +253,7 @@ namespace Tl.Targeting.Tests
         [Test]
         public void NothingIsLookedUpAgainUntilSomethingChanges()
         {
-            Entity player = Make(), wolf = Make();
+            Entity player = Make(), wolf = Make(), bear = Make();
             Aim(player, wolf);
             Want(player, TargetRole.Target);
             Ask(player);
@@ -141,9 +262,13 @@ namespace Tl.Targeting.Tests
             for (var i = 0; i < 5; i++) Tick();
             Assert.AreEqual(before, manager.GetComponentData<TargetVersion>(player).Value);
             Assert.AreEqual(sum, Ask(player).Memory.Sum);
-            Aim(player, wolf);
+            Aim(player, bear);
             Tick();
-            Assert.Less(before, manager.GetComponentData<TargetVersion>(player).Value);
+            Assert.AreNotEqual(before, manager.GetComponentData<TargetVersion>(player).Value);
+            Assert.AreEqual(bear, Ask(player).Found);
+            Aim(player, wolf);
+            Assert.AreEqual(sum, Ask(player).Memory.Sum);
+            Assert.AreEqual(before, manager.GetComponentData<TargetVersion>(player).Value);
         }
 
         [Test]

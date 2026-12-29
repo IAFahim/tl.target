@@ -166,7 +166,8 @@ namespace Tl.Targeting
                 var name = manager.GetComponentData<GlobalName>(carrier).Name;
                 var at = 0;
                 while (at < known.Length && known[at].Name != name) at++;
-                var isTaken = at < known.Length && manager.Exists(known[at].Is);
+                var isTaken = at < known.Length && manager.Exists(known[at].Is)
+                    && manager.HasComponent<GlobalName>(known[at].Is) && manager.GetComponentData<GlobalName>(known[at].Is).Name == name;
                 if (isTaken && (known[at].Is == carrier || known[at].Refused == carrier)) continue;
                 var changed = manager.GetBuffer<GlobalTarget>(holder);
                 if (at == known.Length) changed.Add(new GlobalTarget { Is = carrier, Name = name });

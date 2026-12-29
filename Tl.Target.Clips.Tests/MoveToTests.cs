@@ -129,7 +129,7 @@ namespace Tl.Targeting.Clips.Tests
         [Test]
         public void TwoClipsOnOneObjectEachKeepTheirOwnAnswer()
         {
-            Play(Timeline("both", 20, false, Track(0, 20, Go(TargetRole.Target)), Track(5, 20, Go(TargetRole.Owner))));
+            Play(Timeline("both", 20, false, Track(0, 20, Go(TargetRole.Target, finish: true)), Track(5, 20, Go(TargetRole.Owner, finish: true))));
             var right = Thing(100f);
             var up = Thing(0f, 100f);
             var arrow = Mover(1, right);
@@ -164,6 +164,103 @@ namespace Tl.Targeting.Clips.Tests
             manager.DestroyEntity(wolf);
             Run(5);
             Near(10f, 0f, locked);
+        }
+
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void LockKeepsTheChosenOwnerRouteWhenHiddenOwnerMoves(bool fallback, bool finish)
+        {
+            Play(Timeline("a-lock", 60, false, Track(0, 60, Go(fallback ? TargetRole.Target : TargetRole.Owner,
+                    Take.Lock, finish: finish, other: fallback ? TargetRole.Owner : default))),
+                Timeline("b-follow", 60, false, Track(0, 60, Go(TargetRole.Owner, finish: finish))),
+                Timeline("c-aimed", 60, false, Track(0, 60, Go(TargetRole.Target, Take.Lock, finish: finish))));
+            var owner = Thing(100f);
+            var rival = Thing(500f);
+            var locked = Mover(1, Entity.Null);
+            var follows = Mover(2, Entity.Null);
+            var aimed = Mover(3, owner);
+            manager.SetComponentData(locked, new Targets { Owner = owner });
+            manager.SetComponentData(follows, new Targets { Owner = owner });
+            manager.AddComponent<Untargetable>(owner);
+            manager.SetComponentEnabled<Untargetable>(owner, false);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(3);
+            Near(3f, 0f, locked);
+            Near(3f, 0f, follows);
+            Near(3f, 0f, aimed);
+            var before = buffer.Now;
+            Assert.AreEqual(owner, manager.GetBuffer<MoveToRun>(locked, true)[0].Held);
+
+            for (var replay = 0; replay < 2; replay++)
+            {
+                manager.SetComponentData(owner, LocalTransform.FromPosition(new float3(-100f, 0f, 0f)));
+                manager.SetComponentEnabled<Untargetable>(owner, true);
+                manager.SetComponentData(locked, new Targets { Owner = rival, Target = rival });
+                Run(1);
+                Near(2f, 0f, follows);
+                Near(finish ? 4f : 3f, 0f, aimed);
+                Near(2f, 0f, locked);
+                var run = manager.GetBuffer<MoveToRun>(locked, true)[0];
+                Assert.AreEqual(owner, run.Held);
+                if (finish) Assert.AreEqual(-100f, run.LastPlace.x);
+                if (replay == 0)
+                {
+                    buffer.Rewind(manager, before);
+                    Near(3f, 0f, locked);
+                    Near(3f, 0f, follows);
+                    Near(3f, 0f, aimed);
+                }
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LockCanInitiallySelectAnUntargetableOwnerRoute(bool fallback)
+        {
+            Play(Timeline("a-lock", 60, false, Track(0, 60, Go(fallback ? TargetRole.Target : TargetRole.Owner,
+                    Take.Lock, other: fallback ? TargetRole.Owner : default))),
+                Timeline("b-follow", 60, false, Track(0, 60, Go(TargetRole.Owner))),
+                Timeline("c-aimed", 60, false, Track(0, 60, Go(TargetRole.Target, Take.Lock))));
+            var owner = Thing(100f);
+            manager.AddComponent<Untargetable>(owner);
+            var locked = Mover(1, Entity.Null);
+            var follows = Mover(2, Entity.Null);
+            var aimed = Mover(3, owner);
+            manager.SetComponentData(locked, new Targets { Owner = owner });
+            manager.SetComponentData(follows, new Targets { Owner = owner });
+            Run(3);
+            Near(3f, 0f, follows);
+            Near(0f, 0f, aimed);
+            Near(3f, 0f, locked);
+            Assert.AreEqual(owner, manager.GetBuffer<MoveToRun>(locked, true)[0].Held);
+        }
+
+        [Test]
+        public void SeparateLockFollowLockClipsNeverInheritTheRivalLastPlace()
+        {
+            var track = Track(0, 1, Go(TargetRole.Target, Take.Lock, finish: true));
+            track.Clips.Add(Track(1, 2, Go(TargetRole.Owner, finish: true)).Clips[0]);
+            track.Clips.Add(Track(2, 5, Go(TargetRole.Target, Take.Lock, finish: true)).Clips[0]);
+            Play(Timeline("three-clips", 6, false, track));
+            var target = Thing(100f);
+            var rival = Thing(-100f);
+            var mover = Mover(1, target);
+            manager.SetComponentData(mover, new Targets { Target = target, Owner = rival });
+            Run(1);
+            Near(1f, 0f, mover);
+            Run(1);
+            Near(0f, 0f, mover);
+            manager.AddComponent<Untargetable>(target);
+            Run(1);
+            Near(0f, 0f, mover);
+            manager.SetComponentEnabled<Untargetable>(target, false);
+            Run(1);
+            Near(1f, 0f, mover);
+            manager.SetComponentEnabled<Untargetable>(target, true);
+            Run(1);
+            Near(2f, 0f, mover);
         }
 
         [Test]
@@ -266,12 +363,85 @@ namespace Tl.Targeting.Clips.Tests
             var resumed = Where(arrow).x;
             Assert.GreaterOrEqual(resumed, 4f);
             manager.GetBuffer<TimelineRequest>(arrow).SetSpeed(1, 32);
-            Run(10);
-            Assert.AreEqual(resumed + 20f, Where(arrow).x, 1.001f);
+            var seen = new List<float3> { Where(arrow) };
+            for (var i = 0; i < 10; i++)
+            {
+                Run(1);
+                seen.Add(Where(arrow));
+            }
+            Assert.AreEqual(resumed + 20f, seen[10].x, 1.001f);
             manager.GetBuffer<TimelineRequest>(arrow).Reverse(1, true);
-            var turned = Where(arrow).x;
-            Run(5);
-            Assert.AreEqual(turned, Where(arrow).x, 2.001f);
+            for (var i = 9; i >= 0; i--)
+            {
+                Run(1);
+                Assert.AreEqual(seen[i], Where(arrow), "step " + i);
+            }
+        }
+
+        static string Exact(float3 place) => $"({place.x:R}, {place.y:R}, {place.z:R})";
+
+        string Look(List<Entity> all)
+        {
+            var said = "";
+            for (var i = 0; i < all.Count; i++)
+            {
+                var place = manager.GetComponentData<LocalTransform>(all[i]).Position;
+                var roles = manager.GetComponentData<Targets>(all[i]);
+                said += $"{i} at {Exact(place)} targets {roles.Target} {roles.Custom} version {manager.GetComponentData<TargetVersion>(all[i]).Value}\n";
+                foreach (var run in manager.GetBuffer<MoveToRun>(all[i], true))
+                    said += $"  {run.Clip}/{run.Copy} {run.Within} {run.Holding} {run.Held} {run.KnowsPlace} {run.Ended} {Exact(run.LastPlace)} {run.Memory.Sum} {run.Memory.Count}\n";
+            }
+            return said;
+        }
+
+        [Test]
+        public void MoversThatChaseEachOtherGoBackExactly([Range(1, 60)] int seed)
+        {
+            var random = new System.Random(seed);
+            var roles = new[] { TargetRole.Target, TargetRole.Custom };
+            Route Some() => random.Next(3) == 0 ? Route.To(TargetRole.Target).Then(roles[random.Next(2)]) : Route.To(roles[random.Next(2)]);
+            TypedTimeline Story(string name)
+            {
+                var tracks = new List<TypedTrack>();
+                for (var i = random.Next(1, 5); i > 0; i--)
+                {
+                    var start = (uint)random.Next(0, 20);
+                    tracks.Add(Track(start, start + (uint)random.Next(1, 12), Go(Some(), (Take)random.Next(2), random.Next(2) == 0, random.Next(2) == 0 ? default : Some(), random.Next(3))));
+                }
+                for (var i = random.Next(3); i > 0; i--)
+                {
+                    var start = (uint)random.Next(0, 25);
+                    tracks.Add(Track(start, start + 3, new SetTargetClip { To = new Choice { Route = random.Next(4) == 0 ? Route.To(TargetRole.None) : Some() }, Role = random.Next(2) == 0 ? StoredRole.Target : StoredRole.Custom, On = random.Next(2) == 0 ? default : Some() }));
+                }
+                var loops = random.Next(2) == 0;
+                return Timeline(name, loops ? (uint)random.Next(31, 40) : 200, loops, tracks.ToArray());
+            }
+            Play(Story("a"), Story("b"), Story("c"));
+            var all = new List<Entity>();
+            for (var i = 0; i < 6; i++) all.Add(Mover((ushort)random.Next(1, 4), Entity.Null, (float)random.NextDouble() * 100f - 50f));
+            foreach (var one in all) manager.SetComponentData(one, new Targets { Target = all[random.Next(6)], Custom = all[random.Next(6)] });
+            var seen = new List<string>();
+            for (var i = 0; i < 90; i++)
+            {
+                Run(1);
+                seen.Add(Look(all));
+            }
+            using var way = manager.CreateEntityQuery(typeof(TimelineStep));
+            foreach (var turn in new[] { 40, 0 })
+            {
+                way.SetSingleton(new TimelineStep { Forward = false });
+                for (var i = 88; i >= turn; i--)
+                {
+                    Run(1);
+                    Assert.AreEqual(seen[i], Look(all), "back to " + i);
+                }
+                way.SetSingleton(new TimelineStep { Forward = true });
+                for (var i = turn + 1; i < 90; i++)
+                {
+                    Run(1);
+                    Assert.AreEqual(seen[i], Look(all), "forward to " + i);
+                }
+            }
         }
 
         [Test]
@@ -343,19 +513,34 @@ namespace Tl.Targeting.Clips.Tests
             var before = buffer.Now;
             var place = Where(watcher).x;
             Near(5f, 0f, watcher);
+            Fixed(false);
 
             Parts.Detach(manager, original);
+            Fixed(true);
             Run(5);
             Near(place - 5f, 0f, watcher);
             var after = buffer.Now;
             Assert.IsTrue(buffer.GoTo(manager, before));
+            Fixed(false);
             Near(place, 0f, watcher);
             Assert.IsTrue(buffer.GoTo(manager, after));
+            Fixed(true);
             Near(place - 5f, 0f, watcher);
 
             buffer.Rewind(manager, before);
+            Fixed(false);
             Run(5);
             Near(place + 5f, 0f, watcher);
+            Fixed(false);
+
+            void Fixed(bool detached)
+            {
+                var slots = manager.GetBuffer<FixedPart>(hand, true);
+                Assert.AreEqual(1, slots.Length);
+                Assert.AreEqual(original, slots[0].Is);
+                Assert.AreEqual(grip, slots[0].Name);
+                Assert.AreEqual(detached, slots[0].Detached);
+            }
         }
 
         [Test]
@@ -448,6 +633,24 @@ namespace Tl.Targeting.Clips.Tests
             Assert.IsFalse(manager.Exists(player));
             Assert.IsTrue(manager.Exists(boot));
             Assert.AreEqual(0f, Where(boot).x, 0.001f);
+        }
+
+        [Test]
+        public void APlayerThatWasNeverThereTakesTheBootThatStaysAlong()
+        {
+            Play(Timeline("idle", 20, false, Track(0, 20, Go(TargetRole.Target))));
+            var player = Thing(10f);
+            var boot = Thing(0f);
+            manager.AddComponent<DropOnDeath>(boot);
+            Parts.Attach(manager, boot, player, 0);
+            Run(1);
+            manager.CreateEntityQuery(typeof(TimelineStep)).SetSingleton(new TimelineStep { Forward = false });
+            manager.AddComponent<TlDestroyed>(player);
+
+            Run(1);
+
+            Assert.IsFalse(manager.Exists(player));
+            Assert.IsFalse(manager.Exists(boot));
         }
 
         void Worn(Entity boot, Entity player, bool isWorn)

@@ -23,17 +23,27 @@ namespace Tl.Targeting.Clips
         Custom = TargetRole.Custom
     }
 
+    public struct SetTargetOrder
+    {
+        public SetTargetClip Clip;
+        public ushort Track;
+        public ushort ClipStart;
+        public bool Backward;
+
+        public readonly uint Key => ClipKey.Of(Clip.To, Track, ClipStart, Clip.On.Steps ^ (ulong)Clip.Role << 60);
+    }
+
     public struct SetTargetOrders
     {
         public const int Most = 4;
 
         public int Count;
-        SetTargetClip first;
-        SetTargetClip second;
-        SetTargetClip third;
-        SetTargetClip fourth;
+        SetTargetOrder first;
+        SetTargetOrder second;
+        SetTargetOrder third;
+        SetTargetOrder fourth;
 
-        public readonly SetTargetClip this[int index] => index switch
+        public readonly SetTargetOrder this[int index] => index switch
         {
             0 => first,
             1 => second,
@@ -41,7 +51,7 @@ namespace Tl.Targeting.Clips
             _ => fourth
         };
 
-        public void Add(in SetTargetClip order)
+        public void Add(in SetTargetOrder order)
         {
             switch (Count)
             {
@@ -53,6 +63,11 @@ namespace Tl.Targeting.Clips
             }
             Count++;
         }
+
+        public void Add(in SetTargetOrders orders)
+        {
+            for (var i = 0; i < orders.Count; i++) Add(orders[i]);
+        }
     }
 
     public struct SetTargetTrack : ITlTrack<SetTargetClip>
@@ -61,7 +76,7 @@ namespace Tl.Targeting.Clips
         public static SetTargetOrders Order(in TlFrame<SetTargetClip> frame)
         {
             var orders = default(SetTargetOrders);
-            if (!frame.IsBackward) orders.Add(frame.Clip);
+            orders.Add(new SetTargetOrder { Clip = frame.Clip, Track = frame.TrackIndex, ClipStart = frame.Tick, Backward = frame.IsBackward });
             return orders;
         }
     }
@@ -69,12 +84,9 @@ namespace Tl.Targeting.Clips
     [TlKind(Accepts = KindEntries.Pulses)]
     public struct SetTargetKind
     {
-        public static void Combine(ref SetTargetOrders total, in SetTargetOrders next)
-        {
-            for (var i = 0; i < next.Count; i++) total.Add(next[i]);
-        }
+        public static void Combine(ref SetTargetOrders total, in SetTargetOrders next) => total.Add(next);
 
-        public static void Apply(in SetTargetOrders total, ref SetTargetNow now) => now.Orders = total;
+        public static void Apply(in SetTargetOrders total, ref SetTargetNow now) => now.Orders.Add(total);
     }
 
     [TlState]

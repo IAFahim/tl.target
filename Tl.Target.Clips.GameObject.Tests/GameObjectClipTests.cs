@@ -139,6 +139,40 @@ namespace Tl.Targeting.Clips.Tests
             Near(20f, mover);
         }
 
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void LockKeepsTheChosenOwnerRouteWhenHiddenOwnerMoves(bool fallback, bool finish)
+        {
+            var owner = Thing("Owner", 100f);
+            var rival = Thing("Rival", 500f);
+            var locked = Thing("Lock", 0f, typeof(TlMoveTo));
+            var follows = Thing("Follow", 0f, typeof(TlMoveTo));
+            var aimed = Thing("Aimed", 0f, typeof(TlMoveTo));
+            locked.Owner = follows.Owner = owner.gameObject;
+            aimed.Target = owner.gameObject;
+            var lockClip = Go(fallback ? TargetRole.Target : TargetRole.Owner, Take.Lock,
+                fallback ? TargetRole.Owner : default);
+            var followClip = Go(TargetRole.Owner);
+            var aimClip = Go(TargetRole.Target, Take.Lock);
+            lockClip.FinishAtLastPlace = followClip.FinishAtLastPlace = aimClip.FinishAtLastPlace = finish;
+            Clip(locked, 0, 2, lockClip);
+            Clip(follows, 0, 2, followClip);
+            Clip(aimed, 0, 2, aimClip);
+            At(2);
+            Near(3f, locked);
+            Near(3f, follows);
+            Near(3f, aimed);
+            owner.transform.position = new Vector3(-100f, 0f, 0f);
+            owner.Untargetable = true;
+            locked.Owner = locked.Target = rival.gameObject;
+            At(3);
+            Near(2f, follows);
+            Near(finish ? 4f : 3f, aimed);
+            Near(2f, locked);
+        }
+
         [Test]
         public void NothingChasesWhatHangsUnderIt()
         {

@@ -32,6 +32,19 @@ namespace Tl.Targeting
             return TryGet(self, choice.First, out found) || TryElse(self, choice, out found);
         }
 
+        public readonly bool TryChooseForLock(Entity self, Choice choice, ref RouteMemory memory, out Entity found)
+        {
+            memory = default;
+            var selected = choice.First;
+            if (!TryGet(self, selected, out found))
+            {
+                if (!TryElse(self, choice, out found)) return false;
+                selected = choice.Else;
+            }
+            memory.Route = selected;
+            return true;
+        }
+
         readonly bool TryElse(Entity self, Choice choice, out Entity found)
         {
             found = Entity.Null;
@@ -43,7 +56,7 @@ namespace Tl.Targeting
 
         public readonly bool TryChoose(Entity self, Choice choice, ref RouteMemory memory, out Entity found)
         {
-            if (memory.Count != 0 && memory.Route == choice.First && TrySum(in memory, out var sum) && sum == memory.Sum)
+            if (memory.Count != 0 && memory[0] == self && memory.Route == choice.First && TrySum(in memory, out var sum) && sum == memory.Whole)
             {
                 found = memory.Found;
                 return true;
@@ -54,20 +67,21 @@ namespace Tl.Targeting
                 memory = path.IsTooHard ? default : path.Memory;
                 memory.Found = found;
                 memory.Route = choice.First;
-                if (memory.Count != 0 && !TrySum(in memory, out memory.Sum)) memory = default;
+                if (memory.Count != 0 && TrySum(in memory, out var now)) memory.Whole = now;
+                else memory = default;
                 return true;
             }
             memory = default;
             return TryElse(self, choice, out found);
         }
 
-        readonly bool TrySum(in RouteMemory memory, out uint sum)
+        readonly bool TrySum(in RouteMemory memory, out ulong sum)
         {
             sum = 0;
             for (var i = 0; i < memory.Count; i++)
             {
                 if (!versions.TryGetComponent(memory[i], out var version)) return false;
-                sum += version.Value;
+                sum += version.Whole;
             }
             return true;
         }
@@ -87,6 +101,7 @@ namespace Tl.Targeting
         [ReadOnly] ComponentLookup<Untargetable> untargetable;
         [ReadOnly] ComponentLookup<Disabled> disabled;
         [ReadOnly] BufferLookup<GlobalTarget> globals;
+        [ReadOnly] ComponentLookup<GlobalName> globalNames;
         [ReadOnly] EntityStorageInfoLookup existing;
         Entity globalHolder;
 
@@ -98,6 +113,7 @@ namespace Tl.Targeting
             untargetable = state.GetComponentLookup<Untargetable>(true);
             disabled = state.GetComponentLookup<Disabled>(true);
             globals = state.GetBufferLookup<GlobalTarget>(true);
+            globalNames = state.GetComponentLookup<GlobalName>(true);
             existing = state.GetEntityStorageInfoLookup();
             globalHolder = Entity.Null;
             Holders(ref state);
@@ -111,6 +127,7 @@ namespace Tl.Targeting
             untargetable.Update(ref state);
             disabled.Update(ref state);
             globals.Update(ref state);
+            globalNames.Update(ref state);
             existing.Update(ref state);
             var holders = Holders(ref state);
             globalHolder = holders.IsEmptyIgnoreFilter ? Entity.Null : holders.GetSingletonEntity();
@@ -218,7 +235,8 @@ namespace Tl.Targeting
             {
                 if (known[i].Name != name) continue;
                 found = known[i].Is;
-                return Lives(found) ? Answer.Found : Answer.Lost;
+                return Lives(found) && globalNames.TryGetComponent(found, out var current) && current.Name == name
+                    ? Answer.Found : Answer.Lost;
             }
             return Answer.Empty;
         }
