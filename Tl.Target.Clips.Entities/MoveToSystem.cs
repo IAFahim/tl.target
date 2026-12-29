@@ -169,7 +169,10 @@ namespace Tl.Targeting.Clips
             bool TryFind(Entity self, in MoveToOrder order, ref MoveToRun run, out Entity target)
             {
                 target = Entity.Null;
-                if (order.Take == Take.Follow) return Lookup.TryChoose(self, order.Choice, ref run.Memory, out target);
+                if (order.Take == Take.Follow)
+                    return run.Holding == Holding.Nobody
+                        ? Lookup.TryChoose(self, order.Choice, ref run.Memory, out target)
+                        : Lookup.TryChoose(self, order.Choice, out target);
                 if (run.Holding == Holding.Nobody && Lookup.TryChooseForLock(self, order.Choice, ref run.Memory, out run.Held)) run.Holding = Holding.Someone;
                 if (run.Holding != Holding.Someone) return false;
                 if (!Lookup.Lives(run.Held))

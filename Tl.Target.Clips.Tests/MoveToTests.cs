@@ -205,6 +205,57 @@ namespace Tl.Targeting.Clips.Tests
             Near(initialAim + 3f, 0f, fallbackAimed);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ChangingTakeMidRunDoesNotOverwriteTheLockedRoutePolicy(bool lockedWasAimed)
+        {
+            Play(Timeline("move", 60, false, Track(0, 60, Go(TargetRole.Owner))));
+            var owner = Thing(100f);
+            var rival = Thing(-100f);
+            var mover = Thing(0f);
+            var lockedRoute = lockedWasAimed ? TargetRole.Target : TargetRole.Owner;
+            var followRoute = lockedWasAimed ? TargetRole.Owner : TargetRole.Target;
+            manager.SetComponentData(mover, lockedWasAimed
+                ? new Targets { Target = owner, Owner = rival }
+                : new Targets { Owner = owner, Target = rival });
+            manager.AddComponent<MoveToNow>(mover);
+            manager.AddComponent<Untargetable>(owner);
+            manager.SetComponentEnabled<Untargetable>(owner, false);
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            void Order(TargetRole route, Take take, ushort within)
+            {
+                var orders = default(MoveToOrders);
+                orders.Add(new MoveToOrder { Route = route, Take = take, Speed = 60f, Within = within });
+                manager.SetComponentData(mover, new MoveToNow { Orders = orders });
+                world.SetTime(new TimeData(world.Time.ElapsedTime + Tick, Tick));
+                world.GetOrCreateSystem<MoveToSystem>().Update(world.Unmanaged);
+                manager.CompleteAllTrackedJobs();
+                buffer.Record(manager);
+            }
+
+            Order(lockedRoute, Take.Lock, 0);
+            Near(1f, 0f, mover);
+            Order(followRoute, Take.Follow, 1);
+            Near(0f, 0f, mover);
+            var afterFollow = buffer.Now;
+
+            for (var replay = 0; replay < 2; replay++)
+            {
+                manager.SetComponentEnabled<Untargetable>(owner, true);
+                Order(lockedRoute, Take.Lock, 2);
+                Near(lockedWasAimed ? 0f : 1f, 0f, mover);
+                Assert.AreEqual(owner, manager.GetBuffer<MoveToRun>(mover)[0].Held);
+                manager.SetComponentEnabled<Untargetable>(owner, false);
+                Order(lockedRoute, Take.Lock, 3);
+                Near(lockedWasAimed ? 1f : 2f, 0f, mover);
+                if (replay == 0)
+                {
+                    buffer.Rewind(manager, afterFollow);
+                    Near(0f, 0f, mover);
+                }
+            }
+        }
+
         [Test]
         public void LockWaitsWhileItsTargetHidesAndPicksAgainOnTheNextLap()
         {
