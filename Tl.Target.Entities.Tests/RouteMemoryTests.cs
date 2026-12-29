@@ -132,7 +132,7 @@ namespace Tl.Targeting.Tests
         [Test]
         public void NothingIsLookedUpAgainUntilSomethingChanges()
         {
-            Entity player = Make(), wolf = Make();
+            Entity player = Make(), wolf = Make(), bear = Make();
             Aim(player, wolf);
             Want(player, TargetRole.Target);
             Ask(player);
@@ -141,9 +141,13 @@ namespace Tl.Targeting.Tests
             for (var i = 0; i < 5; i++) Tick();
             Assert.AreEqual(before, manager.GetComponentData<TargetVersion>(player).Value);
             Assert.AreEqual(sum, Ask(player).Memory.Sum);
-            Aim(player, wolf);
+            Aim(player, bear);
             Tick();
-            Assert.Less(before, manager.GetComponentData<TargetVersion>(player).Value);
+            Assert.AreNotEqual(before, manager.GetComponentData<TargetVersion>(player).Value);
+            Assert.AreEqual(bear, Ask(player).Found);
+            Aim(player, wolf);
+            Assert.AreEqual(sum, Ask(player).Memory.Sum);
+            Assert.AreEqual(before, manager.GetComponentData<TargetVersion>(player).Value);
         }
 
         [Test]
