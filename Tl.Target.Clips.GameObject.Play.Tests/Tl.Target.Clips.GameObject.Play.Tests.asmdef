@@ -1,0 +1,32 @@
+{
+  "name": "Tl.Target.Clips.GameObject.Play.Tests",
+  "rootNamespace": "Tl.Targeting.Clips.Tests",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Tl.Target",
+    "Tl.Target.Clips",
+    "Tl.Target.Clips.GameObject",
+    "Unity.Timeline",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "TL_TIMELINES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.tl.unity",
+      "expression": "",
+      "define": "TL_TIMELINES"
+    }
+  ],
+  "noEngineReferences": false
+}

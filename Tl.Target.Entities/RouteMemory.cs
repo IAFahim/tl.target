@@ -9,9 +9,24 @@ namespace Tl.Targeting
     public struct TargetVersion : IComponentData
     {
         public uint Value;
+        internal uint More;
+
+        internal ulong Whole
+        {
+            readonly get => (ulong)More << 32 | Value;
+            set => (More, Value) = ((uint)(value >> 32), (uint)value);
+        }
+
+        internal static ulong Mix(ulong into, ulong value)
+        {
+            into = (into ^ value) * 0x9E3779B97F4A7C15ul;
+            return into ^ into >> 32;
+        }
+
+        internal static ulong Mix(ulong into, Entity entity) => Mix(into, (ulong)(uint)entity.Version << 32 | (uint)entity.Index);
     }
 
-    public struct RouteMemory
+    public struct RouteMemory : System.IEquatable<RouteMemory>
     {
         internal const int Most = 4;
 
@@ -22,7 +37,17 @@ namespace Tl.Targeting
         internal Entity Found;
         internal Route Route;
         public uint Sum;
+        internal uint More;
         public byte Count;
+
+        internal ulong Whole
+        {
+            readonly get => (ulong)More << 32 | Sum;
+            set => (More, Sum) = ((uint)(value >> 32), (uint)value);
+        }
+
+        public readonly bool Equals(RouteMemory other)
+            => first == other.first && second == other.second && third == other.third && fourth == other.fourth && Found == other.Found && Route == other.Route && Whole == other.Whole && Count == other.Count;
 
         internal readonly Entity this[int index] => index switch
         {
@@ -86,6 +111,8 @@ namespace Tl.Targeting
         ComponentTypeHandle<Untargetable> untargetable;
         BufferTypeHandle<FixedPart> fixedParts;
         BufferTypeHandle<AddedPart> addedParts;
+        EntityTypeHandle entities;
+        ComponentTypeHandle<Disabled> disabled;
         uint seen;
 
         public TargetVersions(ref SystemState state)
@@ -99,6 +126,8 @@ namespace Tl.Targeting
             untargetable = state.GetComponentTypeHandle<Untargetable>(true);
             fixedParts = state.GetBufferTypeHandle<FixedPart>(true);
             addedParts = state.GetBufferTypeHandle<AddedPart>(true);
+            entities = state.GetEntityTypeHandle();
+            disabled = state.GetComponentTypeHandle<Disabled>(true);
             seen = 0;
         }
 
@@ -115,9 +144,11 @@ namespace Tl.Targeting
             untargetable.Update(ref state);
             fixedParts.Update(ref state);
             addedParts.Update(ref state);
+            entities.Update(ref state);
+            disabled.Update(ref state);
             var since = seen;
             seen = state.GlobalSystemVersion - 1;
-            return new RaiseJob { Versions = versions, Targets = targets, Parts = parts, Untargetable = untargetable, FixedParts = fixedParts, AddedParts = addedParts, Since = since }.ScheduleParallel(all, after);
+            return new RaiseJob { Versions = versions, Targets = targets, Parts = parts, Untargetable = untargetable, FixedParts = fixedParts, AddedParts = addedParts, Entities = entities, Disabled = disabled, Since = since }.ScheduleParallel(all, after);
         }
 
         [BurstCompile]
@@ -129,15 +160,38 @@ namespace Tl.Targeting
             [ReadOnly] public ComponentTypeHandle<Untargetable> Untargetable;
             [ReadOnly] public BufferTypeHandle<FixedPart> FixedParts;
             [ReadOnly] public BufferTypeHandle<AddedPart> AddedParts;
+            [ReadOnly] public EntityTypeHandle Entities;
+            [ReadOnly] public ComponentTypeHandle<Disabled> Disabled;
             public uint Since;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
                 if (!chunk.DidOrderChange(Since) && !chunk.DidChange(ref Targets, Since) && !chunk.DidChange(ref Parts, Since) && !chunk.DidChange(ref Untargetable, Since)
                     && !chunk.DidChange(ref FixedParts, Since) && !chunk.DidChange(ref AddedParts, Since)) return;
+                var entities = chunk.GetNativeArray(Entities);
+                var targets = chunk.GetNativeArray(ref Targets);
+                var parts = chunk.GetNativeArray(ref Parts);
+                var fixedParts = chunk.GetBufferAccessorRO(ref FixedParts);
+                var addedParts = chunk.GetBufferAccessorRO(ref AddedParts);
+                var canHide = chunk.Has(ref Untargetable);
+                var isDisabled = chunk.Has(ref Disabled) ? 2ul : 1ul;
                 var versions = chunk.GetNativeArray(ref Versions);
-                for (var row = 0; row < versions.Length; row++) versions[row] = new TargetVersion { Value = versions[row].Value + 1 };
+                for (var row = 0; row < versions.Length; row++)
+                {
+                    var sum = TargetVersion.Mix(isDisabled, entities[row]);
+                    if (targets.Length != 0) sum = Add(sum, targets[row]);
+                    if (parts.Length != 0) sum = TargetVersion.Mix(sum, parts[row].Whole);
+                    if (canHide && chunk.IsComponentEnabled(ref Untargetable, row)) sum = TargetVersion.Mix(sum, 3ul);
+                    if (fixedParts.Length != 0)
+                        foreach (var part in fixedParts[row]) sum = TargetVersion.Mix(TargetVersion.Mix(sum, part.Is), part.Name);
+                    if (addedParts.Length != 0)
+                        foreach (var part in addedParts[row]) sum = TargetVersion.Mix(TargetVersion.Mix(sum, part.Is), part.Name | 1ul << 32);
+                    versions[row] = new TargetVersion { Whole = sum };
+                }
             }
+
+            static ulong Add(ulong sum, in Targets targets)
+                => TargetVersion.Mix(TargetVersion.Mix(TargetVersion.Mix(TargetVersion.Mix(sum, targets.Owner), targets.Source), targets.Target), targets.Custom);
         }
     }
 }
