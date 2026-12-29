@@ -86,6 +86,64 @@ namespace Tl.Targeting.Tests
         void Want(Entity self, Route route, Route other = default) => manager.SetComponentData(self, new Remembers { Choice = new Choice { Route = route, Else = other } });
 
         [Test]
+        public void CopiedRouteMemoryDoesNotAnswerForThePreviousActor()
+        {
+            Entity player = Make(), other = Make(), wolf = Make(), bear = Make();
+            Aim(player, wolf);
+            Aim(other, bear);
+            Want(player, TargetRole.Target);
+            Want(other, TargetRole.Target);
+            var saved = Ask(player);
+            Assert.AreEqual(wolf, saved.Found);
+            Assert.AreEqual(2, saved.Memory.Count);
+            Assert.AreEqual(bear, Ask(other).Found);
+
+            manager.SetComponentData(other, saved);
+            Assert.AreEqual(bear, Ask(other).Found);
+            Assert.AreEqual(wolf, Ask(player).Found);
+        }
+
+        [Test]
+        public void CopiedMeRouteBelongsToTheNewCaller()
+        {
+            Entity player = Make(), other = Make();
+            Want(player, TargetRole.Me);
+            Want(other, TargetRole.Me);
+            var saved = Ask(player);
+            Assert.AreEqual(player, saved.Found);
+            Assert.AreEqual(1, saved.Memory.Count);
+            manager.SetComponentData(other, saved);
+            Assert.AreEqual(other, Ask(other).Found);
+            Assert.AreEqual(player, Ask(player).Found);
+        }
+
+        [Test]
+        public void TransferredMemoriesMatchTheWalkForEveryLiveCaller()
+        {
+            var random = new System.Random(73);
+            var players = new Entity[12];
+            var targets = new Entity[12];
+            for (var i = 0; i < players.Length; i++)
+            {
+                players[i] = Make();
+                targets[i] = Make();
+                Aim(players[i], targets[i]);
+                Want(players[i], TargetRole.Target);
+            }
+            for (var i = 0; i < players.Length; i++) Assert.AreEqual(targets[i], Ask(players[i]).Found);
+            for (var i = 0; i < 96; i++)
+            {
+                var from = random.Next(players.Length);
+                var to = (from + random.Next(1, players.Length)) % players.Length;
+                var remembered = Ask(players[from]);
+                Assert.AreEqual(targets[from], remembered.Found);
+                manager.SetComponentData(players[to], remembered);
+                Assert.AreEqual(targets[to], Ask(players[to]).Found);
+                Assert.AreEqual(targets[from], Ask(players[from]).Found);
+            }
+        }
+
+        [Test]
         public void LegNoticesEveryChangeOnItsPath()
         {
             Entity player = Make(), leg = Make(), wolf = Make(), bear = Make(), other = Make();

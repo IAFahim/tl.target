@@ -56,7 +56,7 @@ namespace Tl.Targeting
 
         public readonly bool TryChoose(Entity self, Choice choice, ref RouteMemory memory, out Entity found)
         {
-            if (memory.Count != 0 && memory.Route == choice.First && TrySum(in memory, out var sum) && sum == memory.Whole)
+            if (memory.Count != 0 && memory[0] == self && memory.Route == choice.First && TrySum(in memory, out var sum) && sum == memory.Whole)
             {
                 found = memory.Found;
                 return true;
