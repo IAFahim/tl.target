@@ -1,0 +1,202 @@
+name: Reviewed global-name lifecycle native validation
+run-name: Target 24 lifecycle validation · ${{ github.sha }}
+
+on:
+  push:
+    branches:
+      - ci/24-global-name-native-validation
+
+permissions:
+  contents: read
+
+env:
+  T24_OWNER: ${{ github.repository_owner }}
+  T24_REPO_ID: ${{ github.repository_id }}
+  T24_EVENT_REPO_ID: ${{ github.event.repository.id }}
+  T24_EVENT_SENDER: ${{ github.event.sender.login }}
+  T24_EVENT_CREATED: ${{ github.event.created }}
+  T24_EVENT_BEFORE: ${{ github.event.before }}
+  T24_EVENT_FORCED: ${{ github.event.forced }}
+  T24_EVENT_AFTER: ${{ github.event.after }}
+  T24_EVENT_DELETED: ${{ github.event.deleted }}
+  T24_WORKFLOW_REF: ${{ github.workflow_ref }}
+  T24_CONTROL: target24-control-${{ github.run_id }}-${{ github.run_attempt }}
+  T24_STOCK: target24-stock-${{ github.run_id }}-${{ github.run_attempt }}
+  T24_CANDIDATE: target24-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+  T24_TL: target24-tl-${{ github.run_id }}-${{ github.run_attempt }}
+  GIT_TERMINAL_PROMPT: '0'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.event.repository.id == 1513959439 &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' &&
+      github.triggering_actor == 'IAFahim' &&
+      github.event.sender.login == 'IAFahim' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-validation' &&
+      github.event.created &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      !github.event.forced &&
+      github.event.after == github.sha &&
+      !github.event.deleted &&
+      github.run_attempt == '1'
+    steps:
+      - name: Check exact live owner-reviewed push
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$T24_OWNER" == IAFahim && "$T24_REPO_ID" == 1513959439 &&
+             "$T24_EVENT_REPO_ID" == 1513959439 && "$GITHUB_ACTOR" == IAFahim &&
+             "$GITHUB_TRIGGERING_ACTOR" == IAFahim && "$T24_EVENT_SENDER" == IAFahim &&
+             "$T24_WORKFLOW_REF" == "IAFahim/tl.target/.github/workflows/native-global-name-validation.yml@$GITHUB_REF" &&
+             "$T24_EVENT_CREATED" == true && "$T24_EVENT_BEFORE" == 0000000000000000000000000000000000000000 &&
+             "$T24_EVENT_FORCED" == false && "$T24_EVENT_DELETED" == false &&
+             "$T24_EVENT_AFTER" == "$GITHUB_SHA" && "$GITHUB_RUN_ATTEMPT" == 1 &&
+             "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git ls-remote --exit-code --refs https://github.com/IAFahim/tl.target.git "$GITHUB_REF")" == "$GITHUB_SHA"$'\t'"$GITHUB_REF" ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify immutable script, exact accepted parent and allowed paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "5e8195b778ee085f388bc6f08102769c09dd1a877c4ac73e4bd0895c83ce7eb1"
+          test "$(git rev-parse 'HEAD:Checks~/native-global-name-validation.sh')" = "2f49707c6f32512245308bbc6c507f0bbd03a070"
+          bash 'Checks~/native-global-name-validation.sh' verify
+
+  linux:
+    needs: validate
+    if: >-
+      needs.validate.result == 'success' &&
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.event.repository.id == 1513959439 &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' &&
+      github.triggering_actor == 'IAFahim' &&
+      github.event.sender.login == 'IAFahim' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-validation' &&
+      github.event.created &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      !github.event.forced &&
+      github.event.after == github.sha &&
+      !github.event.deleted &&
+      github.run_attempt == '1'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 180
+    concurrency:
+      group: target24-native-global-name
+      queue: max
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Prepare only unique run-owned checkouts, projects and reports
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == X64 &&
+             "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" == 1 &&
+             "$T24_WORKFLOW_REF" == "IAFahim/tl.target/.github/workflows/native-global-name-validation.yml@$GITHUB_REF" ]]
+          [[ "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" == /home/i/actions-runners/hooks/job-started.sh &&
+             "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" == /home/i/actions-runners/hooks/job-completed.sh ]] ||
+            { echo 'Existing approved shared admin runner hooks are not inherited; no Editor invocation.' >&2; exit 1; }
+          workspace="$(cd "$GITHUB_WORKSPACE" && pwd -P)"
+          temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          suffix="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          [[ "$T24_CONTROL" == "target24-control-$suffix" && "$T24_STOCK" == "target24-stock-$suffix" &&
+             "$T24_CANDIDATE" == "target24-candidate-$suffix" && "$T24_TL" == "target24-tl-$suffix" ]]
+          reports="$temp/target24-reports-$suffix"
+          for path in "$workspace/$T24_CONTROL" "$workspace/$T24_STOCK" "$workspace/$T24_CANDIDATE" "$workspace/$T24_TL" \
+                      "$temp/target24-stock-project-$suffix" "$temp/target24-candidate-project-$suffix" "$reports"; do
+            [[ ! -e "$path" && ! -L "$path" ]]
+          done
+          mkdir -- "$reports"
+          printf 'T24_REPORTS=%s\n' "$reports" >> "$GITHUB_ENV"
+          printf 'Reviewed generic global-name lifecycle validation; runner %s (%s)\n' "$RUNNER_NAME" "$RUNNER_OS" > "$reports/run.txt"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable owner-reviewed validation source
+        working-directory: ${{ env.T24_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "5e8195b778ee085f388bc6f08102769c09dd1a877c4ac73e4bd0895c83ce7eb1"
+          test "$(git rev-parse 'HEAD:Checks~/native-global-name-validation.sh')" = "2f49707c6f32512245308bbc6c507f0bbd03a070"
+          bash 'Checks~/native-global-name-validation.sh' verify
+      - name: Check out exact accepted stock package
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 1efc3afec7d6816f86556c7eb1ece07d5632b27a
+          path: ${{ env.T24_STOCK }}
+          persist-credentials: false
+          clean: false
+      - name: Check out exact reviewed candidate package
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5b711601c9a40a34ed71871a5466c301f3174a94
+          path: ${{ env.T24_CANDIDATE }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Check out exact actual TL host dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: IAFahim/tl
+          ref: aa1f748f551f60ab84e795cb447ffc32524ef304
+          path: ${{ env.T24_TL }}
+          persist-credentials: false
+          clean: false
+      - name: Run actual stock native regressions and complete applicable candidate EditMode and PlayMode
+        working-directory: ${{ env.T24_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "5e8195b778ee085f388bc6f08102769c09dd1a877c4ac73e4bd0895c83ce7eb1"
+          bash 'Checks~/native-global-name-validation.sh' run | tee "$T24_REPORTS/native.log"
+      - name: Upload actual native XML, Editor logs, and exact resolved package graph receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/target24-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove only verified normally completed disposable checkouts and projects
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          [[ -n "${T24_REPORTS:-}" && -f "$T24_REPORTS/cleanup-safe" && ! -L "$T24_REPORTS/cleanup-safe" ]] ||
+            { echo 'No cleanup proof; preserving scratch.'; exit 0; }
+          token="$GITHUB_REPOSITORY/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT/$GITHUB_SHA"
+          [[ "$(cat "$T24_REPORTS/cleanup-safe")" == "$token" ]]
+          workspace="$(cd "$GITHUB_WORKSPACE" && pwd -P)"
+          temp="$(cd "$RUNNER_TEMP" && pwd -P)"
+          suffix="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          [[ "$T24_CONTROL" == "target24-control-$suffix" && "$T24_STOCK" == "target24-stock-$suffix" &&
+             "$T24_CANDIDATE" == "target24-candidate-$suffix" && "$T24_TL" == "target24-tl-$suffix" &&
+             "$T24_REPORTS" == "$temp/target24-reports-$suffix" ]]
+          paths=("$workspace/$T24_CONTROL" "$workspace/$T24_STOCK" "$workspace/$T24_CANDIDATE" "$workspace/$T24_TL"
+                 "$temp/target24-stock-project-$suffix" "$temp/target24-candidate-project-$suffix")
+          for path in "${paths[@]}"; do
+            [[ -d "$path" && ! -L "$path" && "$(cd "$path" && pwd -P)" == "$path" ]]
+          done
+          if ! (cd "$workspace/$T24_CONTROL" &&
+              test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "5e8195b778ee085f388bc6f08102769c09dd1a877c4ac73e4bd0895c83ce7eb1" &&
+              bash 'Checks~/native-global-name-validation.sh' check-idle); then
+            echo 'Editor identity or validation tip uncertain; preserving scratch.'
+            exit 0
+          fi
+          rm -rf --one-file-system -- "${paths[@]}"
