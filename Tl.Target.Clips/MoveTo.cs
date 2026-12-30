@@ -1,6 +1,8 @@
 using System.ComponentModel;
 
 [assembly: Tl.Unity.TlMenuEntries]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Target.Clips.Entities")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Target.Clips.GameObject")]
 
 namespace Tl.Targeting.Clips
 {
@@ -18,6 +20,52 @@ namespace Tl.Targeting.Clips
 
         [Description("When the target is gone or hidden, keep going to the place where it was last seen.")]
         public bool FinishAtLastPlace;
+    }
+
+    internal static class MoveToMath
+    {
+        internal const float NormalFraction = 1.1754944e-38f;
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static bool NeedsWideDistance(float distance, float x, float y, float z)
+            => !(distance <= float.MaxValue) || (distance < 1.0842022e-19f && (x != 0f || y != 0f || z != 0f));
+
+        internal static bool TryWideStep(float fromX, float fromY, float fromZ, float toX, float toY, float toZ,
+            float travel, float stopAt, out float x, out float y, out float z)
+        {
+            x = y = z = 0f;
+            if (!Finite(fromX) || !Finite(fromY) || !Finite(fromZ) || !Finite(toX) || !Finite(toY) || !Finite(toZ)
+                || !Finite(stopAt) || stopAt < 0f || !Finite(travel)) return false;
+            var dx = (double)toX - fromX;
+            var dy = (double)toY - fromY;
+            var dz = (double)toZ - fromZ;
+            var distance = System.Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            var length = System.Math.Min(travel, distance - stopAt);
+            if (!(length > 0d) || !(distance > 0d)) return true;
+            var fraction = length / distance;
+            x = (float)(dx * fraction);
+            y = (float)(dy * fraction);
+            z = (float)(dz * fraction);
+            return Finite(x) && Finite(y) && Finite(z);
+        }
+
+        internal static bool TryWideLocal(float x, float y, float z, float qx, float qy, float qz, float qw, float scale,
+            out float lx, out float ly, out float lz)
+        {
+            lx = ly = lz = 0f;
+            if (!Finite(x, y, z) || !Finite(qx, qy, qz) || !Finite(qw) || !Finite(scale) || scale == 0f) return false;
+            var tx = 2d * ((double)qy * z - (double)qz * y);
+            var ty = 2d * ((double)qz * x - (double)qx * z);
+            var tz = 2d * ((double)qx * y - (double)qy * x);
+            lx = (float)((x + qw * tx + (qy * tz - qz * ty)) / scale);
+            ly = (float)((y + qw * ty + (qz * tx - qx * tz)) / scale);
+            lz = (float)((z + qw * tz + (qx * ty - qy * tx)) / scale);
+            return Finite(lx, ly, lz);
+        }
+
+        internal static bool Finite(float x, float y, float z) => Finite(x) && Finite(y) && Finite(z);
+
+        static bool Finite(float value) => value >= -float.MaxValue && value <= float.MaxValue;
     }
 
     public struct MoveToOrder

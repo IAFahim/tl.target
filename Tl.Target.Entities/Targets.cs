@@ -40,6 +40,7 @@ namespace Tl.Targeting
     {
         public Entity Is;
         public ushort Name;
+        public bool Detached;
     }
 
     [InternalBufferCapacity(0)]

@@ -144,6 +144,69 @@ namespace Tl.Targeting.Tests
         }
 
         [Test]
+        public void RememberedAncestorSurvivesADetachedFixedPartAndItsReplacement()
+        {
+            Entity player = Make(), hand = Make(), fallback = Make(), original = Make();
+            manager.SetComponentData(hand, new PartOf { Whole = player });
+            manager.SetComponentData(fallback, new PartOf { Whole = player });
+            manager.SetComponentData(original, new PartOf { Whole = hand });
+            manager.AddBuffer<FixedPart>(player).Add(new FixedPart { Is = fallback, Name = Grip });
+            manager.AddBuffer<FixedPart>(hand).Add(new FixedPart { Is = original, Name = Grip });
+            Want(hand, Route.To(Grip));
+            var first = Ask(hand);
+            Assert.AreEqual(original, first.Found);
+            Assert.AreEqual(3, first.Memory.Count);
+
+            Parts.Detach(manager, original);
+            Assert.AreEqual(fallback, Ask(hand).Found);
+            Assert.IsTrue(Parts.Attach(manager, original, hand, 0));
+            Assert.AreEqual(original, Ask(hand).Found);
+            Parts.Detach(manager, original);
+            Assert.AreEqual(fallback, Ask(hand).Found);
+
+            manager.DestroyEntity(original);
+            var replacement = Make();
+            Assert.AreEqual(original.Index, replacement.Index);
+            Assert.AreNotEqual(original.Version, replacement.Version);
+            Assert.AreEqual(fallback, Ask(hand).Found);
+            Assert.IsTrue(Parts.Attach(manager, replacement, hand, 0));
+            Assert.AreEqual(fallback, Ask(hand).Found);
+            Assert.IsTrue(manager.Exists(fallback) && manager.Exists(replacement));
+        }
+
+        [Test]
+        public void AFixedPartDetachedBitAloneInvalidatesTheRememberedRoute()
+        {
+            Entity player = Make(), hand = Make(), fallback = Make(), original = Make();
+            manager.SetComponentData(hand, new PartOf { Whole = player });
+            manager.SetComponentData(fallback, new PartOf { Whole = player });
+            manager.SetComponentData(original, new PartOf { Whole = hand });
+            manager.AddBuffer<FixedPart>(player).Add(new FixedPart { Is = fallback, Name = Grip });
+            manager.AddBuffer<FixedPart>(hand).Add(new FixedPart { Is = original, Name = Grip });
+            Want(hand, Route.To(Grip));
+            var attached = Ask(hand);
+            Assert.AreEqual(original, attached.Found);
+            Assert.AreEqual(3, attached.Memory.Count);
+            var version = manager.GetComponentData<TargetVersion>(hand).Value;
+
+            var fixedParts = manager.GetBuffer<FixedPart>(hand);
+            var slot = fixedParts[0];
+            slot.Detached = true;
+            fixedParts[0] = slot;
+            Assert.AreEqual(fallback, Ask(hand).Found);
+            Assert.AreNotEqual(version, manager.GetComponentData<TargetVersion>(hand).Value);
+
+            fixedParts = manager.GetBuffer<FixedPart>(hand);
+            slot = fixedParts[0];
+            slot.Detached = false;
+            fixedParts[0] = slot;
+            var restored = Ask(hand);
+            Assert.AreEqual(original, restored.Found);
+            Assert.AreEqual(version, manager.GetComponentData<TargetVersion>(hand).Value);
+            Assert.AreEqual(attached.Memory.Sum, restored.Memory.Sum);
+        }
+
+        [Test]
         public void LegNoticesEveryChangeOnItsPath()
         {
             Entity player = Make(), leg = Make(), wolf = Make(), bear = Make(), other = Make();
