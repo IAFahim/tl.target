@@ -123,6 +123,7 @@ namespace Tl.Targeting.Clips
                 history.Undo(orders, ref place);
                 var from = place.IsNew ? place.Position : Places.Locals[self].Position;
                 var way = float3.zero;
+                var usedWide = false;
                 var used = default(FixedList64Bytes<ulong>);
                 for (var i = 0; i < orders.Count; i++)
                 {
@@ -132,18 +133,24 @@ namespace Tl.Targeting.Clips
                     var old = history.Runs[at];
                     var run = old;
                     (run.Within, run.Ended) = (order.Within, order.Ends);
-                    var step = StepOf(self, order, ref run);
+                    var step = StepOf(self, order, ref run, out var wide);
                     history.Go(at, old, run, order.First);
                     if (step.Equals(float3.zero)) continue;
+                    var moving = way + step;
+                    var moved = from + moving;
+                    if ((usedWide || wide) && (!MoveToMath.Finite(moving.x, moving.y, moving.z)
+                        || !MoveToMath.Finite(moved.x, moved.y, moved.z) || !Places.CanPlace(self, moved))) continue;
                     history.Add(run, MoveToChange.Moved, from);
-                    way += step;
-                    place = new MoveToPlace { Position = from + way, IsNew = true };
+                    way = moving;
+                    usedWide |= wide;
+                    place = new MoveToPlace { Position = moved, IsNew = true };
                 }
                 return place;
             }
 
-            float3 StepOf(Entity self, in MoveToOrder order, ref MoveToRun run)
+            float3 StepOf(Entity self, in MoveToOrder order, ref MoveToRun run, out bool wide)
             {
+                wide = false;
                 var here = Places.Of(self, out var parentTurn, out var parentScale);
                 var place = run.LastPlace;
                 if (TryFind(self, order, ref run, out var target))
@@ -155,9 +162,22 @@ namespace Tl.Targeting.Clips
                 else if (!run.KnowsPlace) return float3.zero;
                 var way = place - here;
                 var distance = math.length(way);
-                var length = math.min(order.Speed * SecondsPerTick * (order.Within - order.First + 1), distance - order.StopAt);
-                if (!(length > 0f) || parentScale == 0f) return float3.zero;
-                return math.mul(math.inverse(parentTurn), way * (length / distance)) / parentScale;
+                var travel = order.Speed * SecondsPerTick * (order.Within - order.First + 1);
+                var length = math.min(travel, distance - order.StopAt);
+                if (parentScale == 0f) return float3.zero;
+                var wideDistance = MoveToMath.NeedsWideDistance(distance, way.x, way.y, way.z);
+                if (!wideDistance && !(length > 0f)) return float3.zero;
+                var fraction = wideDistance ? 0f : length / distance;
+                if (wideDistance || fraction < MoveToMath.NormalFraction)
+                {
+                    if (!MoveToMath.TryWideStep(here.x, here.y, here.z, place.x, place.y, place.z, travel, order.StopAt, out var x, out var y, out var z)
+                        || (x == 0f && y == 0f && z == 0f)) return float3.zero;
+                    var inverse = math.inverse(parentTurn).value;
+                    if (!MoveToMath.TryWideLocal(x, y, z, inverse.x, inverse.y, inverse.z, inverse.w, parentScale, out var lx, out var ly, out var lz)) return float3.zero;
+                    wide = true;
+                    return new float3(lx, ly, lz);
+                }
+                return math.mul(math.inverse(parentTurn), way * fraction) / parentScale;
             }
 
             bool TryFind(Entity self, in MoveToOrder order, ref MoveToRun run, out Entity target)
@@ -227,6 +247,18 @@ namespace Tl.Targeting.Clips
         [ReadOnly] public ComponentLookup<LocalTransform> Locals;
         [ReadOnly] public ComponentLookup<LocalToWorld> Stills;
         [ReadOnly] public ComponentLookup<Parent> Parents;
+
+        public readonly bool CanPlace(Entity entity, float3 place)
+        {
+            for (var level = 0; level < MostLevels && Parents.TryGetComponent(entity, out var parent); level++)
+            {
+                entity = parent.Value;
+                if (!Locals.TryGetComponent(entity, out var above)) break;
+                place = above.Position + math.mul(above.Rotation, place * above.Scale);
+                if (!MoveToMath.Finite(place.x, place.y, place.z)) return false;
+            }
+            return true;
+        }
 
         public readonly float3 Of(Entity entity, out quaternion parentTurn, out float parentScale)
         {
