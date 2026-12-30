@@ -126,6 +126,220 @@ namespace Tl.Targeting.Clips.Tests
             Near(8f, 0f, arrow);
         }
 
+        [TestCase(3f, 4f, .6f, .8f, false)]
+        [TestCase(3f, 4f, .6f, .8f, true)]
+        [TestCase(3e20f, 4e20f, .6f, .8f, false)]
+        [TestCase(3e20f, 4e20f, .6f, .8f, true)]
+        [TestCase(-3e20f, 4e20f, -.6f, .8f, false)]
+        [TestCase(-3e20f, 4e20f, -.6f, .8f, true)]
+        public void MoveToTakesARepresentableStepTowardFiniteDistantTarget(float x, float y, float dx, float dy, bool locked)
+        {
+            Play(Timeline("chase", 12, false, Track(0, 12, Go(TargetRole.Target, locked ? Take.Lock : Take.Follow))));
+            var target = Thing(x, y);
+            var arrow = Mover(1, target);
+
+            Run(1);
+            Near(dx, dy, arrow);
+            Run(1);
+            Near(dx * 2f, dy * 2f, arrow);
+            Assert.AreEqual(0f, Where(arrow).z);
+            Assert.AreEqual(x, Where(target).x);
+            Assert.AreEqual(y, Where(target).y);
+        }
+
+        [TestCase(3e-25f, 4e-25f, 0f, 3e-25f, 4e-25f, 1e-30f)]
+        [TestCase(3e-25f, 4e-25f, 1e-25f, 2.4e-25f, 3.2e-25f, 1e-30f)]
+        [TestCase(3e-22f, 4e-22f, 1e-22f, 2.4e-22f, 3.2e-22f, 1e-28f)]
+        public void MoveToKeepsARepresentableTinyDistanceAndStop(float tx, float ty, float stopAt, float x, float y, float tolerance)
+        {
+            Play(Timeline("chase", 12, false, Track(0, 12, Go(TargetRole.Target, stopAt: stopAt))));
+            var arrow = Mover(1, Thing(tx, ty));
+
+            for (var i = 0; i < 2; i++)
+            {
+                Run(1);
+                Assert.AreEqual(x, Where(arrow).x, tolerance, "x");
+                Assert.AreEqual(y, Where(arrow).y, tolerance, "y");
+                Assert.AreEqual(0f, Where(arrow).z);
+            }
+        }
+
+        [TestCase(3f, 4f, 4f, .6f, .8f)]
+        [TestCase(3f, 4f, 6f, 0f, 0f)]
+        [TestCase(3e20f, 4e20f, 6e20f, 0f, 0f)]
+        [TestCase(3e20f, 4e20f, 1e20f, .6f, .8f)]
+        public void MoveToRetainsStopAtForFiniteDistances(float x, float y, float stopAt, float dx, float dy)
+        {
+            Play(Timeline("chase", 12, false, Track(0, 12, Go(TargetRole.Target, stopAt: stopAt))));
+            var target = Thing(x, y);
+            var arrow = Mover(1, target);
+            Run(1);
+            Near(dx, dy, arrow);
+            Assert.AreEqual(x, Where(target).x);
+            Assert.AreEqual(y, Where(target).y);
+        }
+
+        [TestCase(6e-29f, 6e-31f, 8e-31f, 1e-35f)]
+        [TestCase(6e-25f, 6e-27f, 8e-27f, 1e-31f)]
+        public void MoveToDoesNotLoseARepresentableStepInTheNormalizationRatio(float speed, float x, float y, float tolerance)
+        {
+            var clip = Go(TargetRole.Target);
+            clip.Speed = speed;
+            Play(Timeline("chase", 12, false, Track(0, 12, clip)));
+            var arrow = Mover(1, Thing(3e18f, 4e18f));
+            Run(1);
+            Assert.AreEqual(x, Where(arrow).x, tolerance, "x");
+            Assert.AreEqual(y, Where(arrow).y, tolerance, "y");
+            Assert.AreEqual(0f, Where(arrow).z);
+        }
+
+        [Test]
+        public void MoveToKeepsARepresentableStepWhenTheFiniteEndpointsSubtractToInfinity()
+        {
+            var clip = Go(TargetRole.Target);
+            clip.Speed = float.MaxValue;
+            Play(Timeline("chase", 12, false, Track(0, 12, clip)));
+            const float start = 2e38f;
+            var arrow = Mover(1, Thing(-start), start);
+            Run(1);
+            Assert.AreEqual(start - float.MaxValue * Tick, Where(arrow).x);
+            Assert.AreEqual(0f, Where(arrow).y);
+            Assert.AreEqual(0f, Where(arrow).z);
+        }
+
+        [Test]
+        public void MoveToKeepsOrdinaryFloatStepBits()
+        {
+            const float stopAt = .37f;
+            Play(Timeline("chase", 12, false, Track(0, 12, Go(TargetRole.Target, stopAt: stopAt))));
+            var random = new System.Random(7193);
+            var arrows = new Entity[129];
+            var results = new float3[arrows.Length];
+            for (var i = 0; i < arrows.Length; i++)
+            {
+                var scale = i % 3 == 0 ? .01f : i % 3 == 1 ? 1f : 1000f;
+                var direction = i == 0 ? float3.zero : new float3(
+                    random.Next(-100, 101) * scale, random.Next(-100, 101) * scale, random.Next(-100, 101) * scale);
+                var target = Thing(direction.x, direction.y);
+                manager.SetComponentData(target, LocalTransform.FromPosition(direction));
+                arrows[i] = Mover(1, target);
+                var distance = math.length(direction);
+                var length = math.min(60f * Tick, distance - stopAt);
+                if (!(length > 0f)) continue;
+                var delta = math.mul(math.inverse(quaternion.identity), direction * (length / distance)) / 1f;
+                if (!delta.Equals(float3.zero)) results[i] = float3.zero + delta;
+            }
+
+            Run(1);
+            for (var i = 0; i < arrows.Length; i++)
+            {
+                var place = Where(arrows[i]);
+                Assert.AreEqual(BitConverter.SingleToInt32Bits(results[i].x), BitConverter.SingleToInt32Bits(place.x), "x");
+                Assert.AreEqual(BitConverter.SingleToInt32Bits(results[i].y), BitConverter.SingleToInt32Bits(place.y), "y");
+                Assert.AreEqual(BitConverter.SingleToInt32Bits(results[i].z), BitConverter.SingleToInt32Bits(place.z), "z");
+            }
+        }
+
+        [Test]
+        public void MoveToRejectsAnUnsafeWideParentPlaceWithoutStoppingTheFreeMover()
+        {
+            var clip = Go(TargetRole.Target);
+            clip.Speed = 2e38f;
+            Play(Timeline("chase", 12, false, Track(0, 12, clip)));
+            var target = Thing(3e38f);
+            var parent = Thing(0f);
+            var turn = new quaternion(0f, 0f, 1f, 0f);
+            manager.SetComponentData(parent, new LocalTransform { Position = float3.zero, Rotation = turn, Scale = 1f });
+            var free = Mover(1, target);
+            var child = Mover(1, target);
+            manager.AddComponentData(child, new Parent { Value = parent });
+
+            world.SetTime(new TimeData(world.Time.ElapsedTime + 1f, 1f));
+            step.Update();
+            manager.CompleteAllTrackedJobs();
+
+            Assert.AreEqual(1, manager.GetBuffer<MoveToRun>(free).Length);
+            Assert.AreEqual(1, manager.GetBuffer<MoveToRun>(child).Length);
+            Assert.AreEqual(3e38f, Where(target).x);
+            Assert.AreEqual(float3.zero, Where(parent));
+            Assert.AreEqual(float3.zero, Where(child));
+            Assert.AreEqual(new float3(2e38f, 0f, 0f), Where(free));
+
+            world.SetTime(new TimeData(world.Time.ElapsedTime + 1f, 1f));
+            step.Update();
+            manager.CompleteAllTrackedJobs();
+            Assert.AreEqual(float3.zero, Where(child));
+            Assert.AreEqual(new float3(3e38f, 0f, 0f), Where(free));
+        }
+
+        [Test]
+        public void MoveToKeepsTheWideStepInARepresentableParentSpace()
+        {
+            Play(Timeline("chase", 12, false, Track(0, 12, Go(TargetRole.Target))));
+            var target = Thing(3e20f, 4e20f);
+            var parent = Thing(0f);
+            var turn = new quaternion(0f, 0f, math.sin(math.PI / 4f), math.cos(math.PI / 4f));
+            manager.SetComponentData(parent, new LocalTransform { Position = float3.zero, Rotation = turn, Scale = 2f });
+            var child = Mover(1, target);
+            manager.AddComponentData(child, new Parent { Value = parent });
+
+            Run(1);
+            Near(.4f, -.3f, child);
+            Run(1);
+            Near(.8f, -.6f, child);
+            Assert.AreEqual(0f, Where(child).z);
+            Assert.AreEqual(new float3(3e20f, 4e20f, 0f), Where(target));
+        }
+
+        [Test]
+        public void MoveToRejectsAnEndpointSumThatRoundsToInfinity()
+        {
+            var clip = Go(TargetRole.Target);
+            clip.Speed = float.MaxValue;
+            Play(Timeline("chase", 12, false, Track(0, 12, clip)));
+            var start = BitConverter.Int32BitsToSingle(0x73c00000);
+            var target = Thing(float.MaxValue);
+            var actor = Mover(1, target, start);
+
+            world.SetTime(new TimeData(world.Time.ElapsedTime + 1f, 1f));
+            step.Update();
+            manager.CompleteAllTrackedJobs();
+
+            Assert.AreEqual(1, manager.GetBuffer<MoveToRun>(actor).Length);
+            Assert.AreEqual(new float3(start, 0f, 0f), Where(actor));
+            Assert.AreEqual(float.MaxValue, Where(target).x);
+        }
+
+        [Test]
+        public void MoveToRejectsTheUnrepresentableOverlapAndReplaysTheAcceptedMove()
+        {
+            var first = Go(TargetRole.Target);
+            first.Speed = float.MaxValue;
+            var second = Go(TargetRole.Owner);
+            second.Speed = float.MaxValue;
+            Play(Timeline("both", 12, false, Track(2, 12, first), Track(2, 12, second)));
+            const float start = 3.37e38f;
+            var target = Thing(float.MaxValue);
+            var actor = Mover(1, target, start);
+            manager.SetComponentData(actor, new Targets { Target = target, Owner = target });
+            var rewind = TlRewindBuffer.Create(manager, 100).KeepTargets();
+
+            Run(2);
+            Assert.AreEqual(new float3(start, 0f, 0f), Where(actor));
+            var before = rewind.Now;
+
+            Run(1);
+            Assert.AreEqual(2, manager.GetBuffer<MoveToRun>(actor).Length);
+            Assert.AreEqual(new float3(float.MaxValue, 0f, 0f), Where(actor));
+
+            rewind.Rewind(manager, before);
+            Assert.AreEqual(new float3(start, 0f, 0f), Where(actor));
+            Run(1);
+            Assert.AreEqual(2, manager.GetBuffer<MoveToRun>(actor).Length);
+            Assert.AreEqual(new float3(float.MaxValue, 0f, 0f), Where(actor));
+            Assert.AreEqual(float.MaxValue, Where(target).x);
+        }
+
         [Test]
         public void TwoClipsOnOneObjectEachKeepTheirOwnAnswer()
         {
