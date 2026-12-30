@@ -163,12 +163,27 @@ namespace Tl.Targeting.Clips
 
         void Step(in MoveToClip clip, Vector3 place, int ticks)
         {
-            var way = place - transform.position;
+            var here = transform.position;
+            var way = place - here;
             var distance = way.magnitude;
-            var length = Mathf.Min(clip.Speed * ticks / TickRate, distance - clip.StopAt);
-            if (!(length > 0f)) return;
+            var travel = clip.Speed * ticks / TickRate;
+            var length = Mathf.Min(travel, distance - clip.StopAt);
+            var wideDistance = MoveToMath.NeedsWideDistance(distance, way.x, way.y, way.z);
+            if (!wideDistance && !(length > 0f)) return;
+            var fraction = wideDistance ? 0f : length / distance;
+            if (wideDistance || fraction < MoveToMath.NormalFraction)
+            {
+                if (!MoveToMath.TryWideStep(here.x, here.y, here.z, place.x, place.y, place.z, travel, clip.StopAt, out var x, out var y, out var z)) return;
+                var step = new Vector3(x, y, z);
+                if (step.Equals(Vector3.zero)) return;
+                var moved = here + step;
+                if (!MoveToMath.Finite(moved.x, moved.y, moved.z)) return;
+                if (Application.isPlaying) Remember(places, (last, transform.localPosition));
+                transform.position = moved;
+                return;
+            }
             if (Application.isPlaying) Remember(places, (last, transform.localPosition));
-            transform.position += way * (length / distance);
+            transform.position += way * fraction;
         }
 
         bool TryFind(in Choice choice, ref Run run, out GameObject target)
