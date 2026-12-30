@@ -510,6 +510,123 @@ namespace Tl.Targeting.Tests
             return added.Concat(baked).Where(x => x != asker && WholeOf(x) == holder).ToList();
         }
 
+        [TestCase(false, 0)]
+        [TestCase(true, 0)]
+        [TestCase(false, 1)]
+        [TestCase(true, 1)]
+        [TestCase(false, 2)]
+        [TestCase(true, 2)]
+        public void BakedNestedPartCarriesAllOfItsChildrenWhenDetached(bool dropOnDeath, int innerGroup)
+        {
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            var grip = MakePart(hand, Grip);
+            var neighbor = MakePart(player, Leg);
+
+            var original = manager.AddBuffer<LinkedEntityGroup>(player);
+            original.Add(player);
+            original.Add(hand);
+            original.Add(grip);
+            original.Add(neighbor);
+            Assert.IsFalse(manager.HasBuffer<LinkedEntityGroup>(hand));
+            Assert.AreEqual(grip, Go(player, Path(Hand, Grip)));
+            Assert.AreEqual(player, Go(grip, TargetRole.Whole));
+
+            Entity tool = Entity.Null;
+            if (innerGroup == 1)
+            {
+                tool = Make();
+                Assert.IsTrue(Parts.Attach(manager, tool, hand, 0));
+                CollectionAssert.AreEqual(new[] { hand, tool },
+                    manager.GetBuffer<LinkedEntityGroup>(hand, true).AsNativeArray().Reinterpret<Entity>().ToArray());
+            }
+            else if (innerGroup == 2)
+            {
+                var inner = manager.AddBuffer<LinkedEntityGroup>(hand);
+                inner.Add(hand);
+                inner.Add(grip);
+            }
+
+            if (dropOnDeath)
+            {
+                manager.AddComponent<DropOnDeath>(hand);
+                Parts.DropWhatStays(manager, player);
+            }
+            else Parts.Detach(manager, hand);
+
+            Assert.AreEqual(hand, manager.GetComponentData<PartOf>(grip).Whole);
+            Assert.AreEqual(grip, Go(hand, Path(Grip)));
+            Assert.AreEqual(hand, Go(grip, TargetRole.Whole));
+            CollectionAssert.AreEqual(new[] { player, neighbor },
+                manager.GetBuffer<LinkedEntityGroup>(player, true).AsNativeArray().Reinterpret<Entity>().ToArray(),
+                "the former owner must no longer contain any member of the detached subtree");
+
+            var other = Make();
+            Assert.IsTrue(Parts.Attach(manager, hand, other, Hand));
+            var carried = manager.GetBuffer<LinkedEntityGroup>(other, true).AsNativeArray().Reinterpret<Entity>().ToArray();
+            Assert.AreEqual(other, carried[0]);
+            CollectionAssert.AreEquivalent(innerGroup == 1
+                ? new[] { other, hand, grip, tool } : new[] { other, hand, grip }, carried);
+
+            manager.DestroyEntity(player);
+            Assert.IsFalse(manager.Exists(neighbor));
+            Assert.IsTrue(manager.Exists(hand) && manager.Exists(grip));
+            if (innerGroup == 1) Assert.IsTrue(manager.Exists(tool));
+            manager.DestroyEntity(other);
+            Assert.IsFalse(manager.Exists(hand) || manager.Exists(grip));
+            if (innerGroup == 1) Assert.IsFalse(manager.Exists(tool));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NestedDetachmentPreservesOnlyExplicitlyOwnedVisualMembers(bool dropOnDeath)
+        {
+            var player = Make();
+            var hand = MakePart(player, Hand);
+            var grip = MakePart(hand, Grip);
+            var neighbor = MakePart(player, Leg);
+            var handVisual = manager.CreateEntity();
+            var gripVisual = manager.CreateEntity();
+            var neighborVisual = manager.CreateEntity();
+            var otherVisual = manager.CreateEntity();
+
+            var rootGroup = manager.AddBuffer<LinkedEntityGroup>(player);
+            foreach (var member in new[] { player, hand, handVisual, grip, gripVisual, neighbor, neighborVisual, otherVisual })
+                rootGroup.Add(member);
+            var handGroup = manager.AddBuffer<LinkedEntityGroup>(hand);
+            handGroup.Add(hand);
+            handGroup.Add(handVisual);
+            var gripGroup = manager.AddBuffer<LinkedEntityGroup>(grip);
+            gripGroup.Add(grip);
+            gripGroup.Add(gripVisual);
+            var neighborGroup = manager.AddBuffer<LinkedEntityGroup>(neighbor);
+            neighborGroup.Add(neighbor);
+            neighborGroup.Add(neighborVisual);
+            Assert.AreEqual(grip, Go(player, Path(Hand, Grip)));
+
+            if (dropOnDeath)
+            {
+                manager.AddComponent<DropOnDeath>(hand);
+                Parts.DropWhatStays(manager, player);
+            }
+            else Parts.Detach(manager, hand);
+
+            CollectionAssert.AreEqual(new[] { player, neighbor, neighborVisual, otherVisual },
+                manager.GetBuffer<LinkedEntityGroup>(player, true).AsNativeArray().Reinterpret<Entity>().ToArray());
+            CollectionAssert.AreEqual(new[] { hand, handVisual, grip, gripVisual },
+                manager.GetBuffer<LinkedEntityGroup>(hand, true).AsNativeArray().Reinterpret<Entity>().ToArray());
+            CollectionAssert.AreEqual(new[] { grip, gripVisual },
+                manager.GetBuffer<LinkedEntityGroup>(grip, true).AsNativeArray().Reinterpret<Entity>().ToArray());
+            CollectionAssert.AreEqual(new[] { neighbor, neighborVisual },
+                manager.GetBuffer<LinkedEntityGroup>(neighbor, true).AsNativeArray().Reinterpret<Entity>().ToArray());
+
+            manager.DestroyEntity(player);
+            Assert.IsFalse(manager.Exists(neighbor) || manager.Exists(neighborVisual) || manager.Exists(otherVisual));
+            Assert.IsTrue(manager.Exists(hand) && manager.Exists(handVisual) && manager.Exists(grip) && manager.Exists(gripVisual));
+            manager.DestroyEntity(hand);
+            Assert.IsFalse(manager.Exists(hand) || manager.Exists(handVisual) || manager.Exists(grip) || manager.Exists(gripVisual));
+        }
+
         [Test]
         public void WhatIsHeldIsDestroyedWithItsHolderAndWhatWasDroppedIsNot()
         {
