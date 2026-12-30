@@ -185,7 +185,7 @@ namespace Tl.Targeting
                     if (parts.Length != 0) sum = TargetVersion.Mix(sum, parts[row].Whole);
                     if (canHide && chunk.IsComponentEnabled(ref Untargetable, row)) sum = TargetVersion.Mix(sum, 3ul);
                     if (fixedParts.Length != 0)
-                        foreach (var part in fixedParts[row]) sum = TargetVersion.Mix(TargetVersion.Mix(sum, part.Is), part.Name);
+                        foreach (var part in fixedParts[row]) sum = TargetVersion.Mix(TargetVersion.Mix(sum, part.Is), part.Name | (part.Detached ? 1ul << 33 : 0ul));
                     if (addedParts.Length != 0)
                         foreach (var part in addedParts[row]) sum = TargetVersion.Mix(TargetVersion.Mix(sum, part.Is), part.Name | 1ul << 32);
                     versions[row] = new TargetVersion { Whole = sum };

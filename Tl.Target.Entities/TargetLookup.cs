@@ -250,7 +250,7 @@ namespace Tl.Targeting
                     if (added[i].Name == name) Consider(holder, added[i].Is, asker, ref found, ref answer, ref path);
             if (fixedParts.TryGetBuffer(holder, out var baked))
                 for (var i = 0; i < baked.Length && answer != Answer.Found; i++)
-                    if (baked[i].Name == name) Consider(holder, baked[i].Is, asker, ref found, ref answer, ref path);
+                    if (!baked[i].Detached && baked[i].Name == name) Consider(holder, baked[i].Is, asker, ref found, ref answer, ref path);
             return answer;
         }
 

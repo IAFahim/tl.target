@@ -299,6 +299,31 @@ namespace Tl.Targeting.Tests
         }
 
         [Test]
+        public void DetachedNamedPartCanDieWithoutHidingTheLiveAncestor()
+        {
+            var player = MakePart("Player", null);
+            var hand = MakePart("Hand", player, Hand);
+            var fallback = MakePart("Fallback", player, Grip);
+            var original = MakePart("Original", hand, Grip);
+            var route = Route.To(Grip.Step);
+            Assert.AreSame(original.gameObject, Go(hand, route));
+
+            original.Detach();
+            Assert.AreSame(fallback.gameObject, Go(hand, route));
+            Assert.IsTrue(hand.Attach(original));
+            Assert.AreSame(original.gameObject, Go(hand, route));
+            original.Detach();
+            Assert.AreSame(fallback.gameObject, Go(hand, route));
+
+            Object.DestroyImmediate(original.gameObject);
+            Assert.AreSame(fallback.gameObject, Go(hand, route));
+            var replacement = MakePart("Replacement", null);
+            Assert.IsTrue(hand.Attach(replacement));
+            Assert.IsNull(replacement.Name);
+            Assert.AreSame(fallback.gameObject, Go(hand, route));
+        }
+
+        [Test]
         public void KilledPlayerDropsWhatStaysWithWhatThatHolds()
         {
             var player = MakePart("Player", null);
