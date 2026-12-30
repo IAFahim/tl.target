@@ -96,6 +96,76 @@ namespace Tl.Targeting.Clips.Tests
             Near(0f, mover);
         }
 
+        [TestCase(3f, 4f, .6f, .8f, false)]
+        [TestCase(3f, 4f, .6f, .8f, true)]
+        [TestCase(3e20f, 4e20f, .6f, .8f, false)]
+        [TestCase(3e20f, 4e20f, .6f, .8f, true)]
+        [TestCase(-3e20f, 4e20f, -.6f, .8f, false)]
+        [TestCase(-3e20f, 4e20f, -.6f, .8f, true)]
+        public void PreviewTakesARepresentableStepTowardFiniteDistantTarget(float x, float y, float dx, float dy, bool locked)
+        {
+            var target = Thing("Target", 0f);
+            target.transform.position = new Vector3(x, y, 0f);
+            Assert.AreEqual(x, target.transform.position.x);
+            Assert.AreEqual(y, target.transform.position.y);
+            var mover = Thing("Mover", 0f, typeof(TlMoveTo));
+            mover.Target = target.gameObject;
+            Clip(mover, 0, 1, Go(TargetRole.Target, locked ? Take.Lock : Take.Follow));
+
+            At(1);
+            Assert.AreEqual(dx * 2f, mover.transform.position.x, .001f);
+            Assert.AreEqual(dy * 2f, mover.transform.position.y, .001f);
+            Assert.AreEqual(0f, mover.transform.position.z);
+            host.Stop();
+            Assert.AreEqual(Vector3.zero, mover.transform.position);
+        }
+
+        [TestCase(3e-25f, 4e-25f, 0f, 60f, 3e-25f, 4e-25f, 1e-30f)]
+        [TestCase(3e-25f, 4e-25f, 1e-25f, 60f, 2.4e-25f, 3.2e-25f, 1e-30f)]
+        [TestCase(3e-22f, 4e-22f, 1e-22f, 60f, 2.4e-22f, 3.2e-22f, 1e-28f)]
+        [TestCase(3e18f, 4e18f, 0f, 6e-29f, 6e-31f, 8e-31f, 1e-35f)]
+        [TestCase(3e18f, 4e18f, 0f, 6e-25f, 6e-27f, 8e-27f, 1e-31f)]
+        [TestCase(3e20f, 4e20f, 1e20f, 60f, .6f, .8f, .001f)]
+        [TestCase(3e20f, 4e20f, 6e20f, 60f, 0f, 0f, .001f)]
+        public void PreviewPreservesFiniteMotionAndStop(float tx, float ty, float stopAt, float speed, float x, float y, float tolerance)
+        {
+            var target = Thing("Target", 0f);
+            target.transform.position = new Vector3(tx, ty, 0f);
+            Assert.AreEqual(tx, target.transform.position.x);
+            Assert.AreEqual(ty, target.transform.position.y);
+            var mover = Thing("Mover", 0f, typeof(TlMoveTo));
+            mover.Target = target.gameObject;
+            var data = Go(TargetRole.Target, stopAt: stopAt);
+            data.Speed = speed;
+            Clip(mover, 0, 1, data);
+            At(0);
+            Assert.AreEqual(x, mover.transform.position.x, tolerance);
+            Assert.AreEqual(y, mover.transform.position.y, tolerance);
+            Assert.AreEqual(0f, mover.transform.position.z);
+            host.Stop();
+            Assert.AreEqual(Vector3.zero, mover.transform.position);
+        }
+
+        [Test]
+        public void PreviewKeepsARepresentableStepWhenTheFiniteEndpointsSubtractToInfinity()
+        {
+            const float start = 2e38f;
+            var target = Thing("Target", -start);
+            var mover = Thing("Mover", start, typeof(TlMoveTo));
+            Assert.AreEqual(-start, target.transform.position.x);
+            Assert.AreEqual(start, mover.transform.position.x);
+            mover.Target = target.gameObject;
+            var data = Go(TargetRole.Target);
+            data.Speed = float.MaxValue;
+            Clip(mover, 0, 1, data);
+            At(0);
+            Assert.AreEqual(start - float.MaxValue / 60f, mover.transform.position.x);
+            Assert.AreEqual(0f, mover.transform.position.y);
+            Assert.AreEqual(0f, mover.transform.position.z);
+            host.Stop();
+            Assert.AreEqual(start, mover.transform.position.x);
+        }
+
         [Test]
         public void FollowTurnsLockStaysAndElseIsUsedWhenTheTargetIsGone()
         {
