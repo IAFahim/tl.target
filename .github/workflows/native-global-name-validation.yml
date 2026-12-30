@@ -40,8 +40,8 @@ jobs:
       github.event.sender.login == 'IAFahim' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/ci/24-global-name-native-validation' &&
-      github.event.created &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      !github.event.created &&
+      github.event.before == '94781da82451b85845034e9fb6ccad40aa793ebf' &&
       !github.event.forced &&
       github.event.after == github.sha &&
       !github.event.deleted &&
@@ -55,7 +55,7 @@ jobs:
              "$T24_EVENT_REPO_ID" == 1513959439 && "$GITHUB_ACTOR" == IAFahim &&
              "$GITHUB_TRIGGERING_ACTOR" == IAFahim && "$T24_EVENT_SENDER" == IAFahim &&
              "$T24_WORKFLOW_REF" == "IAFahim/tl.target/.github/workflows/native-global-name-validation.yml@$GITHUB_REF" &&
-             "$T24_EVENT_CREATED" == true && "$T24_EVENT_BEFORE" == 0000000000000000000000000000000000000000 &&
+             "$T24_EVENT_CREATED" == false && "$T24_EVENT_BEFORE" == 94781da82451b85845034e9fb6ccad40aa793ebf &&
              "$T24_EVENT_FORCED" == false && "$T24_EVENT_DELETED" == false &&
              "$T24_EVENT_AFTER" == "$GITHUB_SHA" && "$GITHUB_RUN_ATTEMPT" == 1 &&
              "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
@@ -63,14 +63,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - name: Verify immutable script, exact accepted parent and allowed paths
         shell: bash
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "5e8195b778ee085f388bc6f08102769c09dd1a877c4ac73e4bd0895c83ce7eb1"
-          test "$(git rev-parse 'HEAD:Checks~/native-global-name-validation.sh')" = "2f49707c6f32512245308bbc6c507f0bbd03a070"
+          test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "8fb73a4284b446fd3b56825d2e3607c17f38a3994ec8e87cceb9931025650b6c"
+          test "$(git rev-parse 'HEAD:Checks~/native-global-name-validation.sh')" = "012d3225a2d4221369b863a80693c896a3bff075"
           bash 'Checks~/native-global-name-validation.sh' verify
 
   linux:
@@ -86,8 +86,8 @@ jobs:
       github.event.sender.login == 'IAFahim' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/ci/24-global-name-native-validation' &&
-      github.event.created &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      !github.event.created &&
+      github.event.before == '94781da82451b85845034e9fb6ccad40aa793ebf' &&
       !github.event.forced &&
       github.event.after == github.sha &&
       !github.event.deleted &&
@@ -127,15 +127,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable owner-reviewed validation source
         working-directory: ${{ env.T24_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "5e8195b778ee085f388bc6f08102769c09dd1a877c4ac73e4bd0895c83ce7eb1"
-          test "$(git rev-parse 'HEAD:Checks~/native-global-name-validation.sh')" = "2f49707c6f32512245308bbc6c507f0bbd03a070"
+          test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "8fb73a4284b446fd3b56825d2e3607c17f38a3994ec8e87cceb9931025650b6c"
+          test "$(git rev-parse 'HEAD:Checks~/native-global-name-validation.sh')" = "012d3225a2d4221369b863a80693c896a3bff075"
           bash 'Checks~/native-global-name-validation.sh' verify
       - name: Check out exact accepted stock package
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -164,7 +164,7 @@ jobs:
         working-directory: ${{ env.T24_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "5e8195b778ee085f388bc6f08102769c09dd1a877c4ac73e4bd0895c83ce7eb1"
+          test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "8fb73a4284b446fd3b56825d2e3607c17f38a3994ec8e87cceb9931025650b6c"
           bash 'Checks~/native-global-name-validation.sh' run | tee "$T24_REPORTS/native.log"
       - name: Upload actual native XML, Editor logs, and exact resolved package graph receipts
         if: always()
@@ -194,7 +194,7 @@ jobs:
             [[ -d "$path" && ! -L "$path" && "$(cd "$path" && pwd -P)" == "$path" ]]
           done
           if ! (cd "$workspace/$T24_CONTROL" &&
-              test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "5e8195b778ee085f388bc6f08102769c09dd1a877c4ac73e4bd0895c83ce7eb1" &&
+              test "$(sha256sum 'Checks~/native-global-name-validation.sh' | cut -d' ' -f1)" = "8fb73a4284b446fd3b56825d2e3607c17f38a3994ec8e87cceb9931025650b6c" &&
               bash 'Checks~/native-global-name-validation.sh' check-idle); then
             echo 'Editor identity or validation tip uncertain; preserving scratch.'
             exit 0

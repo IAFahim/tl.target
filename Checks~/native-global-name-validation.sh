@@ -2,6 +2,8 @@
 set -euo pipefail
 base=1efc3afec7d6816f86556c7eb1ece07d5632b27a
 base_tree=206a81d22545db99f89c5e3857cea0c5e5ef84c2
+prior=94781da82451b85845034e9fb6ccad40aa793ebf
+prior_tree=415dd77a9cacbce58be9323f16c2c9ab027c250e
 candidate_commit=5b711601c9a40a34ed71871a5466c301f3174a94
 candidate_tree=f39bfb3fce540258d1739c775e8b2a29b17da3c4
 tl_commit=aa1f748f551f60ab84e795cb447ffc32524ef304
@@ -64,20 +66,25 @@ verify() {
        "$T24_EVENT_REPO_ID" == 1513959439 && "$T24_OWNER" == IAFahim &&
        "$GITHUB_ACTOR" == IAFahim && "$GITHUB_TRIGGERING_ACTOR" == IAFahim &&
        "$T24_EVENT_SENDER" == IAFahim && "$GITHUB_EVENT_NAME" == push &&
-       "$GITHUB_REF" == "$branch" && "$T24_EVENT_CREATED" == true &&
-       "$T24_EVENT_BEFORE" == 0000000000000000000000000000000000000000 &&
+       "$GITHUB_REF" == "$branch" && "$T24_EVENT_CREATED" == false &&
+       "$T24_EVENT_BEFORE" == "$prior" &&
        "$T24_EVENT_FORCED" == false && "$T24_EVENT_DELETED" == false &&
        "$T24_EVENT_AFTER" == "$GITHUB_SHA" && "$GITHUB_RUN_ATTEMPT" == 1 &&
        "$T24_WORKFLOW_REF" == "IAFahim/tl.target/$workflow@$branch" &&
-       "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || die "Only the exact first owner-reviewed branch creation may run."
+       "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || die "Only the exact reviewed nonforce child of the previous package-resolution failure may run."
     local tip expected actual
     tip=$(git ls-remote --exit-code --refs https://github.com/IAFahim/tl.target.git "$branch") || die "Cannot verify live branch tip."
     [[ "$tip" == "$GITHUB_SHA"$'\t'"$branch" && "$(git rev-parse HEAD)" == "$GITHUB_SHA" &&
-       "$(git show -s --format=%P HEAD)" == "$base" &&
-       "$(git rev-parse "$base^{tree}")" == "$base_tree" ]] || die "Unexpected validation head or parent."
+       "$(git show -s --format=%P HEAD)" == "$prior" &&
+       "$(git show -s --format=%P "$prior")" == "$base" &&
+       "$(git rev-parse "$prior^{tree}")" == "$prior_tree" &&
+       "$(git rev-parse "$base^{tree}")" == "$base_tree" ]] || die "Unexpected validation head or reviewed ancestry."
     expected=$(printf 'A\t%s\n' "$workflow" "$script" | LC_ALL=C sort)
     actual=$(git diff --name-status "$base" HEAD | LC_ALL=C sort)
     [[ "$actual" == "$expected" ]] || die "Validation branch has unexpected changes."
+    expected=$(printf 'M\t%s\n' "$workflow" "$script" | LC_ALL=C sort)
+    actual=$(git diff --name-status "$prior" HEAD | LC_ALL=C sort)
+    [[ "$actual" == "$expected" ]] || die "Resolution correction changed unexpected paths."
     [[ "$(git ls-tree HEAD "$workflow" | cut -d' ' -f1)" == 100644 &&
        "$(git ls-tree HEAD "$script" | cut -d' ' -f1)" == 100755 ]] || die "Unexpected validation file mode."
     printf 'TARGET24_VALIDATED %s base=%s candidate=%s TL=%s\n' "$GITHUB_SHA" "$base" "$candidate_commit" "$tl_commit"
@@ -166,6 +173,8 @@ installed = {v: p for v, p in module.installed().items()
 if not installed:
     raise SystemExit("No installed Unity 7 Editor; no install or fallback.")
 version = max(installed, key=module.order)
+if version != "7000.0.0b2":
+    raise SystemExit("Newest installed Unity differs from the exact observed b2 resolution; no fallback.")
 editor = Path(installed[version]).resolve(strict=True)
 if not editor.is_file() or not os.access(editor, os.X_OK) or editor.name != "Unity":
     raise SystemExit("Registered Unity 7 path is not an executable Linux Editor.")
@@ -175,7 +184,7 @@ print(version + "\t" + str(editor))
 PY
 ) || die "Cannot locate an already-installed Unity 7 Editor."
 IFS=$'\t' read -r version unity <<< "$selection"
-[[ "$version" =~ ^7000\.[0-9]+\.[0-9]+[abfp][0-9]+(c[0-9]+)?$ && "$unity" == /* && -f "$unity" && -x "$unity" ]] ||
+[[ "$version" == 7000.0.0b2 && "$unity" == /* && -f "$unity" && -x "$unity" ]] ||
     die "Unexpected installed Editor receipt."
 printf '%s\n' "$selection" > "$reports/editor-selection.txt"
 export STUDIO_UNITY_LOCK="${STUDIO_UNITY_LOCK:-$HOME/.studio-unity.lock}"
@@ -262,7 +271,7 @@ native() {
     [[ -s "$output" ]] || die "Missing actual Editor log."
     local header
     header=$(sed -n '/^Unity Editor version:[[:space:]]*/{s/^Unity Editor version:[[:space:]]*//;p;q;}' "$output")
-    [[ "$header" == "$version ("*")" ]] || die "Actual Unity version/revision does not match the chosen installed Editor."
+    [[ "$header" == "7000.0.0b2 (60b2a45256de)" ]] || die "Actual Unity version/revision differs from the exact observed b2 resolution."
     if [[ -z "$editor_build" ]]; then editor_build="$header"; printf '%s\n' "$header" > "$reports/editor-build.txt"; fi
     [[ "$header" == "$editor_build" ]] || die "Editor version/revision changed across arms."
     if grep -iEq 'error (CS|BC)[0-9]+|scripts have compiler errors|aborting batchmode due to failure|no valid unity editor license' "$output"; then
@@ -308,8 +317,9 @@ manifest, lock = [project / "Packages" / name for name in ("manifest.json", "pac
 for file in (manifest, lock):
     if not file.is_file() or file.is_symlink():
         raise SystemExit("Actual manifest or resolved lock is missing or linked.")
-m = json.loads(manifest.read_text())
-l = json.loads(lock.read_text())
+    (receipt / file.name).write_bytes(file.read_bytes())
+m = json.loads((receipt / manifest.name).read_text())
+l = json.loads((receipt / lock.name).read_text())
 local = {"com.tl.target": (target, "0.1.0"), "com.tl.unity": (tl, "0.4.0-preview.1")}
 direct = {
     "com.unity.burst": "1.8.25",
@@ -338,12 +348,23 @@ for name, (path, version) in local.items():
     if package["name"] != name or package["version"] != version:
         raise SystemExit("Actual local package identity differs: " + name)
     entry["version"] = "file:<" + name + ">"
-for name, version in direct.items():
+observed_b2 = {
+    "com.unity.burst": ("2.0.0", "builtin"),
+    "com.unity.collections": ("7.0.0", "builtin"),
+    "com.unity.entities": ("7.0.0", "builtin"),
+    "com.unity.entities.graphics": ("7.0.0", "builtin"),
+    "com.unity.test-framework": ("1.9.0", "builtin"),
+    "com.unity.test-framework.performance": ("7.0.0", "builtin"),
+    "com.unity.sdk.linux-x86_64": ("1.1.1", "registry"),
+    "com.unity.toolchain.linux-x86_64-linux": ("1.1.1", "registry"),
+}
+if set(observed_b2) != set(direct):
+    raise SystemExit("Observed direct package expectation differs from the pinned manifest keys.")
+for name, (version, source) in observed_b2.items():
     entry = deps[name]
-    if entry["version"] != version or entry["depth"] != 0 or entry["source"] not in ("registry", "builtin"):
-        raise SystemExit("Resolved requested direct package differs: " + name)
-(receipt / "manifest.json").write_bytes(manifest.read_bytes())
-(receipt / "packages-lock.json").write_bytes(lock.read_bytes())
+    if entry["version"] != version or entry["depth"] != 0 or entry["source"] != source:
+        actual = (entry.get("version"), entry.get("source"), entry.get("depth"))
+        raise SystemExit(f"Resolved b2 direct package differs: {name}; actual={actual}, expected={(version, source, 0)}")
 (receipt / "normalized-lock.json").write_text(json.dumps(l, sort_keys=True, indent=2) + "\n")
 print("TARGET24_RESOLVED", str(receipt))
 PY
