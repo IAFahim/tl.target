@@ -274,7 +274,7 @@ def verify_state(root,baseline,specs,completed,fresh_receipt=None,report=None):
     for arm in completed:
         value,sha=read_json(root/(arm+"-generated.json"));receipts[arm]=value;hashes[arm]=sha
         if arm!=fresh_receipt:
-            previous,_=read_json(root/"receipts"/("compile-"+arm)/"phase.json")
+            previous,_=read_json(root/"receipts"/("generate-"+arm)/"phase.json")
             require(previous["generated_receipts"][arm]==sha,"Actual compiled raw generated receipt no longer bound.")
     equality=None
     if set(completed)==set(ARMS):
@@ -282,6 +282,6 @@ def verify_state(root,baseline,specs,completed,fresh_receipt=None,report=None):
         require(actual==equivalence_record(root,baseline,specs,receipts) and not actual["mismatching_paths"],
                 "Exact generated equality receipt changed or mismatched.")
         if fresh_receipt!="candidate":
-            previous,_=read_json(root/"receipts/compile-candidate/phase.json")
+            previous,_=read_json(root/"receipts/generate-candidate/phase.json")
             require(previous["generated_equivalence_sha256"]==equality,"Generated equality receipt no longer bound.")
     return {"generated_receipts":hashes,"generated_equivalence_sha256":equality}

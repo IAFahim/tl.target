@@ -18,7 +18,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: ubuntu-latest
@@ -27,16 +27,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
-      - name: Check exact nonforce generated-source repair, live tip, ancestry and immutable files
+      - name: Check exact nonforce menu-readiness repair, live tip, ancestry and immutable files
         shell: bash
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
   prepare:
     needs: verify
@@ -48,7 +50,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -77,7 +79,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -85,10 +87,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Check out exact stock package
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -121,10 +125,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -134,7 +140,7 @@ jobs:
           path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-prepare
           if-no-files-found: warn
           retention-days: 7
-  compile-stock:
+  generate-stock:
     needs: prepare
     if: >-
       github.repository == 'IAFahim/tl.target' &&
@@ -144,7 +150,78 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: generate-stock
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-generate-stock
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 5
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-generate-stock
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-generate-stock
+          if-no-files-found: warn
+          retention-days: 7
+  compile-stock:
+    needs: generate-stock
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -169,7 +246,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -177,10 +254,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -188,10 +267,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -201,7 +282,7 @@ jobs:
           path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-compile-stock
           if-no-files-found: warn
           retention-days: 7
-  compile-candidate:
+  generate-candidate:
     needs: compile-stock
     if: >-
       github.repository == 'IAFahim/tl.target' &&
@@ -211,7 +292,78 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: generate-candidate
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-generate-candidate
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 5
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-generate-candidate
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-generate-candidate
+          if-no-files-found: warn
+          retention-days: 7
+  compile-candidate:
+    needs: generate-candidate
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -236,7 +388,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -244,10 +396,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -255,10 +409,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -278,7 +434,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -303,7 +459,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -311,10 +467,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -322,10 +480,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -345,7 +505,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -370,7 +530,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -378,10 +538,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -389,10 +551,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -412,7 +576,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -437,7 +601,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -445,10 +609,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -456,10 +622,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -479,7 +647,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -504,7 +672,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -512,10 +680,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -523,10 +693,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -546,7 +718,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -571,7 +743,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -579,10 +751,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -590,10 +764,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -613,7 +789,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -638,7 +814,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -646,10 +822,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -657,10 +835,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -680,7 +860,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -705,7 +885,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -713,10 +893,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -724,10 +906,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -747,7 +931,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -772,7 +956,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -780,10 +964,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -791,10 +977,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -814,7 +1002,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -839,7 +1027,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -847,10 +1035,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -858,10 +1048,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -881,7 +1073,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -906,7 +1098,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -914,10 +1106,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -925,10 +1119,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -948,7 +1144,7 @@ jobs:
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '66a040f1f9e5dc9cb4a56d921524ead8508d3eff' &&
+      github.event.before == 'e0f98821de66fc7d4c0d23c24269104c07fb6c60' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -973,7 +1169,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -981,10 +1177,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -992,10 +1190,12 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -1011,8 +1211,10 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "c62d60db25741847bc976cdf6be36e42a788392da514d56a656d62c8f36a6ea8"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "5d22bc01c4749ee69898778cdd0a4440de1c3a1eb6915dbe0a460b8a5cef1fc0"
           test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
-          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+          test "$(sha256sum 'Checks~/native-global-name-cost-generated.py' | cut -d' ' -f1)" = "9ef3aa12469315a1dc2541bbc0eb24d6de15edf0d7893d0a1932ac11858315d7"
           test "$(sha256sum 'Checks~/native-global-name-cost-generated.json' | cut -d' ' -f1)" = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.py' | cut -d' ' -f1)" = "5b1082bacddaa7f38b8b50ae500e1fadc84799825530b5ac9f36f02a72b128f3"
+          test "$(sha256sum 'Checks~/native-global-name-cost-menu.cs' | cut -d' ' -f1)" = "2aec0afcc2ef5a5ab41689b1fb67f7ec97f019d942648ea7b27986b04d70cdba"
           python3 -I -B 'Checks~/native-global-name-cost.py' cleanup
