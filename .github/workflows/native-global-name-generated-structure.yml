@@ -1,0 +1,96 @@
+name: Read-only failed validation generated XML structure
+on:
+  push:
+    branches:
+      - ci/24-global-name-generated-structure
+permissions:
+  contents: read
+concurrency:
+  group: target24-native-global-name-generated-structure
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-generated-structure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact owner first push and three additive validation files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-generated-structure.py' | cut -d' ' -f1)" = "33fe40e7aee84de36e041bb944bd5a16711530fa6dfc845b18920deabcb88ff1"
+          test "$(sha256sum 'Checks~/native-global-name-generated-expected.json' | cut -d' ' -f1)" = "45db85ce9ae8c92a274215a7dfff552988e09e8356956810dbe8460ea51fdd56"
+          test "$(sha256sum 'Checks~/native-global-name-source-proof.py' | cut -d' ' -f1)" = "2dbbc4f05c8af05adc9135e07243d7e6b3f60b3e4a9c9b2232974e40ea79a79c"
+          python3 -I -B 'Checks~/native-global-name-generated-structure.py' verify
+  structure:
+    needs: verify
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-generated-structure'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 10
+    env:
+      T24_STRUCTURE_CONTROL: target24-generated-structure-control-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Require existing runner route and fresh isolated checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24_STRUCTURE_CONTROL" = "target24-generated-structure-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$GITHUB_WORKSPACE/$T24_STRUCTURE_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24_STRUCTURE_CONTROL"
+          test ! -e "$RUNNER_TEMP/target24-generated-structure-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" && test ! -L "$RUNNER_TEMP/target24-generated-structure-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24_STRUCTURE_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Read only exact hash-sealed generated XML and definition identities
+        id: inspect
+        timeout-minutes: 5
+        shell: bash
+        working-directory: ${{ env.T24_STRUCTURE_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-generated-structure.py' | cut -d' ' -f1)" = "33fe40e7aee84de36e041bb944bd5a16711530fa6dfc845b18920deabcb88ff1"
+          test "$(sha256sum 'Checks~/native-global-name-generated-expected.json' | cut -d' ' -f1)" = "45db85ce9ae8c92a274215a7dfff552988e09e8356956810dbe8460ea51fdd56"
+          test "$(sha256sum 'Checks~/native-global-name-source-proof.py' | cut -d' ' -f1)" = "2dbbc4f05c8af05adc9135e07243d7e6b3f60b3e4a9c9b2232974e40ea79a79c"
+          python3 -I -B 'Checks~/native-global-name-generated-structure.py' collect
+      - name: Upload only completed structural facts without XML values
+        if: always() && steps.inspect.outputs.report_ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-generated-structure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/target24-generated-structure-${{ github.run_id }}-${{ github.run_attempt }}/proof.json
+          if-no-files-found: error
+          retention-days: 7
