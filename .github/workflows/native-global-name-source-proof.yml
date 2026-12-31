@@ -1,0 +1,92 @@
+name: Read-only failed validation source inventory
+on:
+  push:
+    branches:
+      - ci/24-global-name-source-proof
+permissions:
+  contents: read
+concurrency:
+  group: target24-native-global-name-source-proof
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-source-proof'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify owner first push, exact failed parent, immutable two-file scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-source-proof.py' | cut -d' ' -f1)" = "2dbbc4f05c8af05adc9135e07243d7e6b3f60b3e4a9c9b2232974e40ea79a79c"
+          python3 -I -B 'Checks~/native-global-name-source-proof.py' verify
+  inventory:
+    needs: verify
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-source-proof'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 10
+    env:
+      T24_PROOF_CONTROL: target24-source-proof-control-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Require existing approved runner route and fresh isolated checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24_PROOF_CONTROL" = "target24-source-proof-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$GITHUB_WORKSPACE/$T24_PROOF_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24_PROOF_CONTROL"
+          test ! -e "$RUNNER_TEMP/target24-source-proof-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" && test ! -L "$RUNNER_TEMP/target24-source-proof-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24_PROOF_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Collect exact retained source path/hash differences without an Editor
+        id: inspect
+        timeout-minutes: 5
+        shell: bash
+        working-directory: ${{ env.T24_PROOF_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-source-proof.py' | cut -d' ' -f1)" = "2dbbc4f05c8af05adc9135e07243d7e6b3f60b3e4a9c9b2232974e40ea79a79c"
+          python3 -I -B 'Checks~/native-global-name-source-proof.py' collect
+      - name: Upload only the completed sanitized path/hash receipt
+        if: always() && steps.inspect.outputs.report_ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-source-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/target24-source-proof-${{ github.run_id }}-${{ github.run_attempt }}/proof.json
+          if-no-files-found: error
+          retention-days: 7
