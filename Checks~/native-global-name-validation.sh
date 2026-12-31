@@ -2,10 +2,14 @@
 set -euo pipefail
 base=1efc3afec7d6816f86556c7eb1ece07d5632b27a
 base_tree=206a81d22545db99f89c5e3857cea0c5e5ef84c2
-prior=94781da82451b85845034e9fb6ccad40aa793ebf
-prior_tree=415dd77a9cacbce58be9323f16c2c9ab027c250e
-candidate_commit=5b711601c9a40a34ed71871a5466c301f3174a94
-candidate_tree=f39bfb3fce540258d1739c775e8b2a29b17da3c4
+prior=f09965c6e23ee465333ec4640844d91512ba73ba
+prior_tree=72e8a2b522571e5144f267025d6895165933ed42
+initial=94781da82451b85845034e9fb6ccad40aa793ebf
+initial_tree=415dd77a9cacbce58be9323f16c2c9ab027c250e
+candidate_commit=d5dd20444e422daaaca1afb11ee7af5192ebb42c
+candidate_tree=b54e00f037fa19b179096afe30ff44fe5d5001a8
+candidate_parent=5b711601c9a40a34ed71871a5466c301f3174a94
+candidate_parent_tree=f39bfb3fce540258d1739c775e8b2a29b17da3c4
 tl_commit=aa1f748f551f60ab84e795cb447ffc32524ef304
 tl_tree=6eb0c30c7729a709af2684b3db595b8671fe680b
 branch=refs/heads/ci/24-global-name-native-validation
@@ -71,12 +75,14 @@ verify() {
        "$T24_EVENT_FORCED" == false && "$T24_EVENT_DELETED" == false &&
        "$T24_EVENT_AFTER" == "$GITHUB_SHA" && "$GITHUB_RUN_ATTEMPT" == 1 &&
        "$T24_WORKFLOW_REF" == "IAFahim/tl.target/$workflow@$branch" &&
-       "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || die "Only the exact reviewed nonforce child of the previous package-resolution failure may run."
+       "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || die "Only the exact reviewed nonforce rebind child may run."
     local tip expected actual
     tip=$(git ls-remote --exit-code --refs https://github.com/IAFahim/tl.target.git "$branch") || die "Cannot verify live branch tip."
     [[ "$tip" == "$GITHUB_SHA"$'\t'"$branch" && "$(git rev-parse HEAD)" == "$GITHUB_SHA" &&
        "$(git show -s --format=%P HEAD)" == "$prior" &&
-       "$(git show -s --format=%P "$prior")" == "$base" &&
+       "$(git show -s --format=%P "$prior")" == "$initial" &&
+       "$(git show -s --format=%P "$initial")" == "$base" &&
+       "$(git rev-parse "$initial^{tree}")" == "$initial_tree" &&
        "$(git rev-parse "$prior^{tree}")" == "$prior_tree" &&
        "$(git rev-parse "$base^{tree}")" == "$base_tree" ]] || die "Unexpected validation head or reviewed ancestry."
     expected=$(printf 'A\t%s\n' "$workflow" "$script" | LC_ALL=C sort)
@@ -84,7 +90,7 @@ verify() {
     [[ "$actual" == "$expected" ]] || die "Validation branch has unexpected changes."
     expected=$(printf 'M\t%s\n' "$workflow" "$script" | LC_ALL=C sort)
     actual=$(git diff --name-status "$prior" HEAD | LC_ALL=C sort)
-    [[ "$actual" == "$expected" ]] || die "Resolution correction changed unexpected paths."
+    [[ "$actual" == "$expected" ]] || die "Correctness rebind changed unexpected paths."
     [[ "$(git ls-tree HEAD "$workflow" | cut -d' ' -f1)" == 100644 &&
        "$(git ls-tree HEAD "$script" | cut -d' ' -f1)" == 100755 ]] || die "Unexpected validation file mode."
     printf 'TARGET24_VALIDATED %s base=%s candidate=%s TL=%s\n' "$GITHUB_SHA" "$base" "$candidate_commit" "$tl_commit"
@@ -128,13 +134,17 @@ check_head() {
 check_head "$stock" "$base" "$base_tree"
 check_head "$candidate" "$candidate_commit" "$candidate_tree"
 check_head "$tl" "$tl_commit" "$tl_tree"
-[[ "$(git -C "$candidate" show -s --format=%P HEAD)" == "$base" &&
+[[ "$(git -C "$candidate" show -s --format=%P HEAD)" == "$candidate_parent" &&
+   "$(git -C "$candidate" show -s --format=%P "$candidate_parent")" == "$base" &&
+   "$(git -C "$candidate" rev-parse "$candidate_parent^{tree}")" == "$candidate_parent_tree" &&
+   "$(git -C "$candidate" diff --name-status "$candidate_parent" HEAD | LC_ALL=C sort)" == \
+   "$(printf 'M\t%s\n' "$product_file")" &&
    "$(git -C "$candidate" diff --name-status "$base" HEAD | LC_ALL=C sort)" == \
    "$(printf 'M\t%s\n' "$test_file" "$product_file" | LC_ALL=C sort)" &&
    "$(git hash-object "$stock/$test_file")" == f5af35928f72e0829ab532724004ba1382fa720f &&
    "$(git hash-object "$stock/$product_file")" == 71dacde42158a520e0b5f8885d89b59fb69c0037 &&
    "$(git hash-object "$candidate/$test_file")" == 4808431bcb8d824a73eb2c7e8637ea9e3c06c308 &&
-   "$(git hash-object "$candidate/$product_file")" == b9e515aac9d8e08d7f91eb121e21352b8249f2d9 &&
+   "$(git hash-object "$candidate/$product_file")" == 7819c0180e392b444f03372d604e8fb6f158b938 &&
    "$(git hash-object "$stock/package.json")" == 4aeb7884e5c01485073d299c3cd6cef90d3daba2 &&
    "$(git hash-object "$candidate/package.json")" == 4aeb7884e5c01485073d299c3cd6cef90d3daba2 &&
    "$(git hash-object "$tl/unity/com.tl.unity/package.json")" == 4d25d802fca6d0ce7941ee198a3503d51b7a4578 &&
@@ -152,7 +162,7 @@ verify_inputs() {
        "$(git hash-object "$stock/$test_file")" == 4808431bcb8d824a73eb2c7e8637ea9e3c06c308 &&
        "$(git hash-object "$stock/$product_file")" == 71dacde42158a520e0b5f8885d89b59fb69c0037 &&
        "$(git hash-object "$candidate/$test_file")" == 4808431bcb8d824a73eb2c7e8637ea9e3c06c308 &&
-       "$(git hash-object "$candidate/$product_file")" == b9e515aac9d8e08d7f91eb121e21352b8249f2d9 ]] ||
+       "$(git hash-object "$candidate/$product_file")" == 7819c0180e392b444f03372d604e8fb6f158b938 ]] ||
         die "Only the exact stock test overlay is allowed; native source changed."
 }
 verify_inputs
