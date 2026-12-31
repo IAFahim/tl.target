@@ -1,0 +1,958 @@
+name: Reviewed ordinary global-name lifecycle matched native cost
+on:
+  push:
+    branches:
+      - ci/24-global-name-native-cost
+permissions:
+  contents: read
+concurrency:
+  group: target24-native-global-name-cost
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check exact first owner creation, live tip, ancestry, and immutable reviewed files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+  prepare:
+    needs: verify
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: prepare
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-prepare
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+          for name in stock candidate tl; do
+            path="$GITHUB_WORKSPACE/target24-cost-source-$name-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            test ! -e "$path" && test ! -L "$path"
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Check out exact stock package
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 1efc3afec7d6816f86556c7eb1ece07d5632b27a
+          path: target24-cost-source-stock-${{ github.run_id }}-${{ github.run_attempt }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Check out exact candidate package
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5b711601c9a40a34ed71871a5466c301f3174a94
+          path: target24-cost-source-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Check out exact tl package
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: IAFahim/tl
+          ref: aa1f748f551f60ab84e795cb447ffc32524ef304
+          path: target24-cost-source-tl-${{ github.run_id }}-${{ github.run_attempt }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-prepare
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-prepare
+          if-no-files-found: warn
+          retention-days: 7
+  compile-stock:
+    needs: prepare
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: compile-stock
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-compile-stock
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-compile-stock
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-compile-stock
+          if-no-files-found: warn
+          retention-days: 7
+  compile-candidate:
+    needs: compile-stock
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: compile-candidate
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-compile-candidate
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-compile-candidate
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-compile-candidate
+          if-no-files-found: warn
+          retention-days: 7
+  pair1-stock:
+    needs: compile-candidate
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair1-stock
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair1-stock
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair1-stock
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair1-stock
+          if-no-files-found: warn
+          retention-days: 7
+  pair1-candidate:
+    needs: pair1-stock
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair1-candidate
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair1-candidate
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair1-candidate
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair1-candidate
+          if-no-files-found: warn
+          retention-days: 7
+  pair2-candidate:
+    needs: pair1-candidate
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair2-candidate
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair2-candidate
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair2-candidate
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair2-candidate
+          if-no-files-found: warn
+          retention-days: 7
+  pair2-stock:
+    needs: pair2-candidate
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair2-stock
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair2-stock
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair2-stock
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair2-stock
+          if-no-files-found: warn
+          retention-days: 7
+  pair3-stock:
+    needs: pair2-stock
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair3-stock
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair3-stock
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair3-stock
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair3-stock
+          if-no-files-found: warn
+          retention-days: 7
+  pair3-candidate:
+    needs: pair3-stock
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair3-candidate
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair3-candidate
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair3-candidate
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair3-candidate
+          if-no-files-found: warn
+          retention-days: 7
+  pair4-candidate:
+    needs: pair3-candidate
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair4-candidate
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair4-candidate
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair4-candidate
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair4-candidate
+          if-no-files-found: warn
+          retention-days: 7
+  pair4-stock:
+    needs: pair4-candidate
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair4-stock
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair4-stock
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair4-stock
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair4-stock
+          if-no-files-found: warn
+          retention-days: 7
+  pair5-stock:
+    needs: pair4-stock
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair5-stock
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair5-stock
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair5-stock
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair5-stock
+          if-no-files-found: warn
+          retention-days: 7
+  pair5-candidate:
+    needs: pair5-stock
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: pair5-candidate
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-pair5-candidate
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair5-candidate
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-pair5-candidate
+          if-no-files-found: warn
+          retention-days: 7
+  finish:
+    needs: pair5-candidate
+    if: >-
+      github.repository == 'IAFahim/tl.target' &&
+      github.repository_id == '1513959439' &&
+      github.repository_owner == 'IAFahim' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event_name == 'push' && github.event.repository.id == 1513959439 &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/ci/24-global-name-native-cost'
+    runs-on: [self-hosted, Linux, X64, unity]
+    timeout-minutes: 15
+    env:
+      T24C_PHASE: finish
+      T24C_CONTROL: target24-cost-control-${{ github.run_id }}-${{ github.run_attempt }}-finish
+    steps:
+      - name: Require fresh isolated validation checkout paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = tl.target-unity-local-linux
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh
+          test "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh
+          test "$(cd "$GITHUB_WORKSPACE" && pwd -P)" = "$GITHUB_WORKSPACE"
+          test "$T24C_CONTROL" = "target24-cost-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$T24C_PHASE"
+          test ! -e "$GITHUB_WORKSPACE/$T24C_CONTROL" && test ! -L "$GITHUB_WORKSPACE/$T24C_CONTROL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.T24C_CONTROL }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: false
+      - name: Reverify immutable exact owner-reviewed source before any licensed work
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' verify
+      - name: Run one physically isolated reviewed phase
+        timeout-minutes: 10
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
+      - name: Upload exact raw phase receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-finish
+          path: ${{ runner.temp }}/target24-cost-${{ github.run_id }}-${{ github.run_attempt }}-finish
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove only normally completed own run root after aggregate artifact upload
+        timeout-minutes: 5
+        shell: bash
+        working-directory: ${{ env.T24C_CONTROL }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          python3 -I -B 'Checks~/native-global-name-cost.py' cleanup
