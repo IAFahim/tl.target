@@ -1,0 +1,850 @@
+{
+  "files": {
+    "target": {
+      "Tl.Target.Authoring.Tests/Tl.Target.Authoring.Tests.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Authoring.Tests/Tl.Target.Authoring.Tests.asmdef",
+        "asmdef_sha256": "c0325c2dc5562f99766d7415bc6ee8e1b9384cdd48eabdce7fde314db0861e75",
+        "assembly": "Tl.Target.Authoring.Tests",
+        "context": "zero",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Authoring.Tests/Tl.Target.Authoring.Tests.gen.csproj": {
+        "asmdef": "Tl.Target.Authoring.Tests/Tl.Target.Authoring.Tests.asmdef",
+        "asmdef_sha256": "c0325c2dc5562f99766d7415bc6ee8e1b9384cdd48eabdce7fde314db0861e75",
+        "assembly": "Tl.Target.Authoring.Tests",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Authoring/Tl.Target.Authoring.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Authoring/Tl.Target.Authoring.asmdef",
+        "asmdef_sha256": "55d1f733683a90a7e9416ef7b5280831236f91735a4b090285f39d03760fca55",
+        "assembly": "Tl.Target.Authoring",
+        "context": "zero",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Authoring/Tl.Target.Authoring.gen.csproj": {
+        "asmdef": "Tl.Target.Authoring/Tl.Target.Authoring.asmdef",
+        "asmdef_sha256": "55d1f733683a90a7e9416ef7b5280831236f91735a4b090285f39d03760fca55",
+        "assembly": "Tl.Target.Authoring",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Clips.Editor/Tl.Target.Clips.Editor.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Clips.Editor/Tl.Target.Clips.Editor.asmdef",
+        "asmdef_sha256": "2774a8c6463a8f82580ca34ccd5e6b97e6c7b9799a67a805e1710248ec53036e",
+        "assembly": "Tl.Target.Clips.Editor",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Clips.Editor/Tl.Target.Clips.Editor.gen.csproj": {
+        "asmdef": "Tl.Target.Clips.Editor/Tl.Target.Clips.Editor.asmdef",
+        "asmdef_sha256": "2774a8c6463a8f82580ca34ccd5e6b97e6c7b9799a67a805e1710248ec53036e",
+        "assembly": "Tl.Target.Clips.Editor",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Clips.Entities/Tl.Target.Clips.Entities.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Clips.Entities/Tl.Target.Clips.Entities.asmdef",
+        "asmdef_sha256": "02229a813077b400d21bccf3589c5210e75e94e6a0d7fc330fcd1e4b7a043c56",
+        "assembly": "Tl.Target.Clips.Entities",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Clips.Entities/Tl.Target.Clips.Entities.gen.csproj": {
+        "asmdef": "Tl.Target.Clips.Entities/Tl.Target.Clips.Entities.asmdef",
+        "asmdef_sha256": "02229a813077b400d21bccf3589c5210e75e94e6a0d7fc330fcd1e4b7a043c56",
+        "assembly": "Tl.Target.Clips.Entities",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Clips.GameObject.Play.Tests/Tl.Target.Clips.GameObject.Play.Tests.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Clips.GameObject.Play.Tests/Tl.Target.Clips.GameObject.Play.Tests.asmdef",
+        "asmdef_sha256": "9ca6df3bf9255961a99b56d6a2b1828ec617a96888a61b0ec970b8e3f3fe14bc",
+        "assembly": "Tl.Target.Clips.GameObject.Play.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Clips.GameObject.Play.Tests/Tl.Target.Clips.GameObject.Play.Tests.gen.csproj": {
+        "asmdef": "Tl.Target.Clips.GameObject.Play.Tests/Tl.Target.Clips.GameObject.Play.Tests.asmdef",
+        "asmdef_sha256": "9ca6df3bf9255961a99b56d6a2b1828ec617a96888a61b0ec970b8e3f3fe14bc",
+        "assembly": "Tl.Target.Clips.GameObject.Play.Tests",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Clips.GameObject.Tests/Tl.Target.Clips.GameObject.Tests.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Clips.GameObject.Tests/Tl.Target.Clips.GameObject.Tests.asmdef",
+        "asmdef_sha256": "c7ca6184b91b2394e2362bc76f694549b73e15a253fba27903e46b5a81399615",
+        "assembly": "Tl.Target.Clips.GameObject.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Clips.GameObject.Tests/Tl.Target.Clips.GameObject.Tests.gen.csproj": {
+        "asmdef": "Tl.Target.Clips.GameObject.Tests/Tl.Target.Clips.GameObject.Tests.asmdef",
+        "asmdef_sha256": "c7ca6184b91b2394e2362bc76f694549b73e15a253fba27903e46b5a81399615",
+        "assembly": "Tl.Target.Clips.GameObject.Tests",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Clips.GameObject/Tl.Target.Clips.GameObject.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Clips.GameObject/Tl.Target.Clips.GameObject.asmdef",
+        "asmdef_sha256": "23ebd69952ddda4db41c7935d31b01c88d316fea8f90401503ec82e1d33a709f",
+        "assembly": "Tl.Target.Clips.GameObject",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Clips.GameObject/Tl.Target.Clips.GameObject.gen.csproj": {
+        "asmdef": "Tl.Target.Clips.GameObject/Tl.Target.Clips.GameObject.asmdef",
+        "asmdef_sha256": "23ebd69952ddda4db41c7935d31b01c88d316fea8f90401503ec82e1d33a709f",
+        "assembly": "Tl.Target.Clips.GameObject",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Clips.Tests/Tl.Target.Clips.Tests.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Clips.Tests/Tl.Target.Clips.Tests.asmdef",
+        "asmdef_sha256": "b5c8a7ac672cdeab5ef9a69dbdfa1ad42b7e7de046f0ac0733219cf4bdc717f7",
+        "assembly": "Tl.Target.Clips.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Clips.Tests/Tl.Target.Clips.Tests.gen.csproj": {
+        "asmdef": "Tl.Target.Clips.Tests/Tl.Target.Clips.Tests.asmdef",
+        "asmdef_sha256": "b5c8a7ac672cdeab5ef9a69dbdfa1ad42b7e7de046f0ac0733219cf4bdc717f7",
+        "assembly": "Tl.Target.Clips.Tests",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Clips/Tl.Target.Clips.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Clips/Tl.Target.Clips.asmdef",
+        "asmdef_sha256": "ac6b74399ac19d9c49115f2b6958fe07c0729037ff0bc6d55fdb778b015f0227",
+        "assembly": "Tl.Target.Clips",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Clips/Tl.Target.Clips.gen.csproj": {
+        "asmdef": "Tl.Target.Clips/Tl.Target.Clips.asmdef",
+        "asmdef_sha256": "ac6b74399ac19d9c49115f2b6958fe07c0729037ff0bc6d55fdb778b015f0227",
+        "assembly": "Tl.Target.Clips",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Editor/Tl.Target.Editor.gen.csproj": {
+        "asmdef": "Tl.Target.Editor/Tl.Target.Editor.asmdef",
+        "asmdef_sha256": "eae45c4908e8d44cdc087fc3a3cab8afd7c90b011f29df7bdf25c0c00ce638d3",
+        "assembly": "Tl.Target.Editor",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Entities.Tests/Tl.Target.Entities.Tests.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Entities.Tests/Tl.Target.Entities.Tests.asmdef",
+        "asmdef_sha256": "afa7328ca409fe5635f8d319ccfa292f614153494e2db6776e477f2a3070ed81",
+        "assembly": "Tl.Target.Entities.Tests",
+        "context": "zero",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Entities.Tests/Tl.Target.Entities.Tests.gen.csproj": {
+        "asmdef": "Tl.Target.Entities.Tests/Tl.Target.Entities.Tests.asmdef",
+        "asmdef_sha256": "afa7328ca409fe5635f8d319ccfa292f614153494e2db6776e477f2a3070ed81",
+        "assembly": "Tl.Target.Entities.Tests",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Entities/Tl.Target.Entities.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.Entities/Tl.Target.Entities.asmdef",
+        "asmdef_sha256": "cfbce9c5cedb08763a066f24bc1b7296ae6794824999f35c1238186fe65e5cea",
+        "assembly": "Tl.Target.Entities",
+        "context": "zero",
+        "kind": "analyzers"
+      },
+      "Tl.Target.Entities/Tl.Target.Entities.gen.csproj": {
+        "asmdef": "Tl.Target.Entities/Tl.Target.Entities.asmdef",
+        "asmdef_sha256": "cfbce9c5cedb08763a066f24bc1b7296ae6794824999f35c1238186fe65e5cea",
+        "assembly": "Tl.Target.Entities",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.GoesBack.Tests/Tl.Target.GoesBack.Tests.Analyzers.gen.props": {
+        "asmdef": "Tl.Target.GoesBack.Tests/Tl.Target.GoesBack.Tests.asmdef",
+        "asmdef_sha256": "2d7e40a972da9a1f2422d504db75808bf90ee08d6492d4bd4d11b37b27be3971",
+        "assembly": "Tl.Target.GoesBack.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "Tl.Target.GoesBack.Tests/Tl.Target.GoesBack.Tests.gen.csproj": {
+        "asmdef": "Tl.Target.GoesBack.Tests/Tl.Target.GoesBack.Tests.asmdef",
+        "asmdef_sha256": "2d7e40a972da9a1f2422d504db75808bf90ee08d6492d4bd4d11b37b27be3971",
+        "assembly": "Tl.Target.GoesBack.Tests",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target.Tests/Tl.Target.Tests.gen.csproj": {
+        "asmdef": "Tl.Target.Tests/Tl.Target.Tests.asmdef",
+        "asmdef_sha256": "974da8ac9273f70db8086f86fec56444dfa6b4c7ba1cd94f3c7b288ef7917eb8",
+        "assembly": "Tl.Target.Tests",
+        "context": "target-comment",
+        "kind": "project"
+      },
+      "Tl.Target/Tl.Target.gen.csproj": {
+        "asmdef": "Tl.Target/Tl.Target.asmdef",
+        "asmdef_sha256": "311d6c5fab8841349ef63d6b84356a96333f6d04112aa8bc7c48acbca306fc42",
+        "assembly": "Tl.Target",
+        "context": "target-comment",
+        "kind": "project"
+      }
+    },
+    "tl": {
+      "unity/com.tl.unity/Authoring/Timeline/Tl.Unity.Tracks.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Authoring/Timeline/Tl.Unity.Tracks.asmdef",
+        "asmdef_sha256": "72828cfdad4c0c992728680f80d0c7778f9e594b8d343b2cedd7c65ff58fde23",
+        "assembly": "Tl.Unity.Tracks",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Authoring/Timeline/Tl.Unity.Tracks.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Authoring/Timeline/Tl.Unity.Tracks.asmdef",
+        "asmdef_sha256": "72828cfdad4c0c992728680f80d0c7778f9e594b8d343b2cedd7c65ff58fde23",
+        "assembly": "Tl.Unity.Tracks",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/CodeGen/Unity.Tl.CodeGen.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/CodeGen/Unity.Tl.CodeGen.asmdef",
+        "asmdef_sha256": "c7100d1b1105244106d2b2f80d1194a25b9c60e162e6929b5157c419516cdabc",
+        "assembly": "Unity.Tl.CodeGen",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Core/Tl.Core.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Core/Tl.Core.asmdef",
+        "asmdef_sha256": "ee10bc2bc6485e5cc63799816b10b4149caa53bf7b91c5a133e41e2844f803fd",
+        "assembly": "Tl.Core",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Editor/Bake/Tl.Unity.Bake.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Editor/Bake/Tl.Unity.Bake.asmdef",
+        "asmdef_sha256": "107fc376b8e84249c4a586d0565492fd13c039309ce14ead89aed7f9f7372d4d",
+        "assembly": "Tl.Unity.Bake",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Editor/Studio/Tl.Unity.Tracks.Editor.Studio.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Editor/Studio/Tl.Unity.Tracks.Editor.Studio.asmdef",
+        "asmdef_sha256": "55e5bdca9a9eeb33e4ed991947a72e5dee15c47dc712df6ce0dd7ca9eeb304eb",
+        "assembly": "Tl.Unity.Tracks.Editor.Studio",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Editor/Studio/Tl.Unity.Tracks.Editor.Studio.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Editor/Studio/Tl.Unity.Tracks.Editor.Studio.asmdef",
+        "asmdef_sha256": "55e5bdca9a9eeb33e4ed991947a72e5dee15c47dc712df6ce0dd7ca9eeb304eb",
+        "assembly": "Tl.Unity.Tracks.Editor.Studio",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Editor/Timeline/Tl.Unity.Tracks.Editor.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Editor/Timeline/Tl.Unity.Tracks.Editor.asmdef",
+        "asmdef_sha256": "fd04de22a05ced3da5feb0684d6fc0e1f23baca6ae10f1eb39fc326a66d2372a",
+        "assembly": "Tl.Unity.Tracks.Editor",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Editor/Timeline/Tl.Unity.Tracks.Editor.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Editor/Timeline/Tl.Unity.Tracks.Editor.asmdef",
+        "asmdef_sha256": "fd04de22a05ced3da5feb0684d6fc0e1f23baca6ae10f1eb39fc326a66d2372a",
+        "assembly": "Tl.Unity.Tracks.Editor",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Editor/Tl.Unity.Editor.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Editor/com.tl.unity.Editor.asmdef",
+        "asmdef_sha256": "544cb28e61e11516a667cd0d3f934ba9d3b7b1c6342fee74d4f8b92205cb4428",
+        "assembly": "Tl.Unity.Editor",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Editor/Tl.Unity.Editor.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Editor/com.tl.unity.Editor.asmdef",
+        "asmdef_sha256": "544cb28e61e11516a667cd0d3f934ba9d3b7b1c6342fee74d4f8b92205cb4428",
+        "assembly": "Tl.Unity.Editor",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Runtime/Tl.Unity.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Runtime/com.tl.unity.asmdef",
+        "asmdef_sha256": "afe91a1fed12566645e2181291060fa8b9104ccccc52df485a5eb8812b19ba74",
+        "assembly": "Tl.Unity",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Runtime/Tl.Unity.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Runtime/com.tl.unity.asmdef",
+        "asmdef_sha256": "afe91a1fed12566645e2181291060fa8b9104ccccc52df485a5eb8812b19ba74",
+        "assembly": "Tl.Unity",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Testing/Tl.Unity.Testing.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Testing/Tl.Unity.Testing.asmdef",
+        "asmdef_sha256": "faccdc6598c4ba1905f1e39ca9e53b00995f05c9d10fb342d3e0a5de2eb4cf94",
+        "assembly": "Tl.Unity.Testing",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Testing/Tl.Unity.Testing.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Testing/Tl.Unity.Testing.asmdef",
+        "asmdef_sha256": "faccdc6598c4ba1905f1e39ca9e53b00995f05c9d10fb342d3e0a5de2eb4cf94",
+        "assembly": "Tl.Unity.Testing",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/AutoKinds/Tl.Unity.AutoKinds.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/AutoKinds/Tl.Unity.AutoKinds.asmdef",
+        "asmdef_sha256": "fe891f9ea6efefe82e7cd5a170d8657b51de5e4ff79aedaad0c0d3f3f3bf83cb",
+        "assembly": "Tl.Unity.AutoKinds",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/AutoKinds/Tl.Unity.AutoKinds.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/AutoKinds/Tl.Unity.AutoKinds.asmdef",
+        "asmdef_sha256": "fe891f9ea6efefe82e7cd5a170d8657b51de5e4ff79aedaad0c0d3f3f3bf83cb",
+        "assembly": "Tl.Unity.AutoKinds",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Bake/Tl.Unity.Bake.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Bake/Tl.Unity.Bake.Tests.asmdef",
+        "asmdef_sha256": "42433986146b7c8374d303a3a6411adee298040b84543433c52c0b9905db7c77",
+        "assembly": "Tl.Unity.Bake.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Bake/Tl.Unity.Bake.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Bake/Tl.Unity.Bake.Tests.asmdef",
+        "asmdef_sha256": "42433986146b7c8374d303a3a6411adee298040b84543433c52c0b9905db7c77",
+        "assembly": "Tl.Unity.Bake.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/CombineLaw/Tl.Unity.CombineLaw.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/CombineLaw/Tl.Unity.CombineLaw.Tests.asmdef",
+        "asmdef_sha256": "10bebae34bbe1d8cf1fc5972df536f743be9f3ddd3c350c9eb9109f5ae22648f",
+        "assembly": "Tl.Unity.CombineLaw.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/CombineLaw/Tl.Unity.CombineLaw.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/CombineLaw/Tl.Unity.CombineLaw.Tests.asmdef",
+        "asmdef_sha256": "10bebae34bbe1d8cf1fc5972df536f743be9f3ddd3c350c9eb9109f5ae22648f",
+        "assembly": "Tl.Unity.CombineLaw.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Control/Tl.Unity.Control.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Control/Tl.Unity.Control.asmdef",
+        "asmdef_sha256": "fbb0b3c28d83bfa57c36778b1708a045fb4e215acd9a65384f07991a24966c56",
+        "assembly": "Tl.Unity.Control",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Control/Tl.Unity.Control.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Control/Tl.Unity.Control.asmdef",
+        "asmdef_sha256": "fbb0b3c28d83bfa57c36778b1708a045fb4e215acd9a65384f07991a24966c56",
+        "assembly": "Tl.Unity.Control",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Director/Editor/Tl.Unity.Director.Editor.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Director/Editor/Tl.Unity.Director.Editor.Tests.asmdef",
+        "asmdef_sha256": "4596fa3ea162d20f6fe79a9dbf9092bba52bc00f7af80e28bf34454d135ea8a5",
+        "assembly": "Tl.Unity.Director.Editor.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Director/Editor/Tl.Unity.Director.Editor.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Director/Editor/Tl.Unity.Director.Editor.Tests.asmdef",
+        "asmdef_sha256": "4596fa3ea162d20f6fe79a9dbf9092bba52bc00f7af80e28bf34454d135ea8a5",
+        "assembly": "Tl.Unity.Director.Editor.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Director/Tl.Unity.Director.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Director/Tl.Unity.Director.Tests.asmdef",
+        "asmdef_sha256": "5cdb7856959124ae1364e1a01f7d3c61264526ff3f9ddc707c5a2313ac868fbd",
+        "assembly": "Tl.Unity.Director.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Director/Tl.Unity.Director.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Director/Tl.Unity.Director.Tests.asmdef",
+        "asmdef_sha256": "5cdb7856959124ae1364e1a01f7d3c61264526ff3f9ddc707c5a2313ac868fbd",
+        "assembly": "Tl.Unity.Director.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/ForceContract/Tl.Unity.ForceContract.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/ForceContract/Tl.Unity.ForceContract.asmdef",
+        "asmdef_sha256": "df5b8aa7c93f745a74e5233258779270d5be13d2b8adc9cdac2796fbbb1c508d",
+        "assembly": "Tl.Unity.ForceContract",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/ForceContract/Tl.Unity.ForceContract.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/ForceContract/Tl.Unity.ForceContract.asmdef",
+        "asmdef_sha256": "df5b8aa7c93f745a74e5233258779270d5be13d2b8adc9cdac2796fbbb1c508d",
+        "assembly": "Tl.Unity.ForceContract",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Generated/Direct/Bench/Tl.Unity.Direct.Bench.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Generated/Direct/Bench/Tl.Unity.Direct.Bench.asmdef",
+        "asmdef_sha256": "f66a8287904b011d46c7507eae40b4a1ada5381fcb32b49ebd2104eade0b2816",
+        "assembly": "Tl.Unity.Direct.Bench",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Generated/Direct/Bench/Tl.Unity.Direct.Bench.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Generated/Direct/Bench/Tl.Unity.Direct.Bench.asmdef",
+        "asmdef_sha256": "f66a8287904b011d46c7507eae40b4a1ada5381fcb32b49ebd2104eade0b2816",
+        "assembly": "Tl.Unity.Direct.Bench",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Generated/Direct/Game/Tl.Unity.Direct.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Generated/Direct/Game/Tl.Unity.Direct.asmdef",
+        "asmdef_sha256": "13e8c48f3dd953518f6561053b189108e8703fd10d426d1c90cdf36cb469ee96",
+        "assembly": "Tl.Unity.Direct",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Generated/Direct/Game/Tl.Unity.Direct.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Generated/Direct/Game/Tl.Unity.Direct.asmdef",
+        "asmdef_sha256": "13e8c48f3dd953518f6561053b189108e8703fd10d426d1c90cdf36cb469ee96",
+        "assembly": "Tl.Unity.Direct",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Generated/Direct/Tests/Tl.Unity.Direct.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Generated/Direct/Tests/Tl.Unity.Direct.Tests.asmdef",
+        "asmdef_sha256": "aebd1dfe720203facaf5ea747cbd7dfeb913c09e2d2988555759b87a22c7d049",
+        "assembly": "Tl.Unity.Direct.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Generated/Direct/Tests/Tl.Unity.Direct.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Generated/Direct/Tests/Tl.Unity.Direct.Tests.asmdef",
+        "asmdef_sha256": "aebd1dfe720203facaf5ea747cbd7dfeb913c09e2d2988555759b87a22c7d049",
+        "assembly": "Tl.Unity.Direct.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Generated/Tl.Unity.Generated.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Generated/Tl.Unity.Generated.Tests.asmdef",
+        "asmdef_sha256": "decdfdc5032ba16cd11d64d32e836c2759ed834c91e0465f22f6fd8e907277ab",
+        "assembly": "Tl.Unity.Generated.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Generated/Tl.Unity.Generated.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Generated/Tl.Unity.Generated.Tests.asmdef",
+        "asmdef_sha256": "decdfdc5032ba16cd11d64d32e836c2759ed834c91e0465f22f6fd8e907277ab",
+        "assembly": "Tl.Unity.Generated.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/GoesBack/Sample/Tl.Unity.GoesBackSample.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/GoesBack/Sample/Tl.Unity.GoesBackSample.asmdef",
+        "asmdef_sha256": "16dfeb60f79438a39fde77ee08ba9fe520d34a35fe7aa71f62097811cd3e6b2d",
+        "assembly": "Tl.Unity.GoesBackSample",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/GoesBack/Sample/Tl.Unity.GoesBackSample.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/GoesBack/Sample/Tl.Unity.GoesBackSample.asmdef",
+        "asmdef_sha256": "16dfeb60f79438a39fde77ee08ba9fe520d34a35fe7aa71f62097811cd3e6b2d",
+        "assembly": "Tl.Unity.GoesBackSample",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/GoesBack/Tl.Unity.GoesBack.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/GoesBack/Tl.Unity.GoesBack.Tests.asmdef",
+        "asmdef_sha256": "da864e8df4e8c8dd3072f70a7edba8791f17629b5a9dff2c4cfabc1386da94a9",
+        "assembly": "Tl.Unity.GoesBack.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/GoesBack/Tl.Unity.GoesBack.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/GoesBack/Tl.Unity.GoesBack.Tests.asmdef",
+        "asmdef_sha256": "da864e8df4e8c8dd3072f70a7edba8791f17629b5a9dff2c4cfabc1386da94a9",
+        "assembly": "Tl.Unity.GoesBack.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Kinds/Bench/Tl.Unity.Kinds.Bench.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Kinds/Bench/Tl.Unity.Kinds.Bench.asmdef",
+        "asmdef_sha256": "778fafa88922a9ce95c6a0cc9b7ad943b8bd37bce227ff27a41d9d8b552fe4f4",
+        "assembly": "Tl.Unity.Kinds.Bench",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Kinds/Bench/Tl.Unity.Kinds.Bench.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Kinds/Bench/Tl.Unity.Kinds.Bench.asmdef",
+        "asmdef_sha256": "778fafa88922a9ce95c6a0cc9b7ad943b8bd37bce227ff27a41d9d8b552fe4f4",
+        "assembly": "Tl.Unity.Kinds.Bench",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Kinds/Tests/Tl.Unity.Kinds.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Kinds/Tests/Tl.Unity.Kinds.Tests.asmdef",
+        "asmdef_sha256": "65b3a73e1377c97f457d57f1f1d9a7c5717bb9741ffb1fdfddfd313c517f5bba",
+        "assembly": "Tl.Unity.Kinds.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Kinds/Tests/Tl.Unity.Kinds.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Kinds/Tests/Tl.Unity.Kinds.Tests.asmdef",
+        "asmdef_sha256": "65b3a73e1377c97f457d57f1f1d9a7c5717bb9741ffb1fdfddfd313c517f5bba",
+        "assembly": "Tl.Unity.Kinds.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Kinds/Tl.Unity.Kinds.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Kinds/Tl.Unity.Kinds.asmdef",
+        "asmdef_sha256": "f1104d3fd599bb7eedec5848aff87cd801a81b8a66779033e0ab499bf5cf0031",
+        "assembly": "Tl.Unity.Kinds",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Kinds/Tl.Unity.Kinds.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Kinds/Tl.Unity.Kinds.asmdef",
+        "asmdef_sha256": "f1104d3fd599bb7eedec5848aff87cd801a81b8a66779033e0ab499bf5cf0031",
+        "assembly": "Tl.Unity.Kinds",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/KindsPure/Bench/Tl.Unity.KindsPure.Bench.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/KindsPure/Bench/Tl.Unity.KindsPure.Bench.asmdef",
+        "asmdef_sha256": "75edb74b4708a37907bb44d7e0dd386448bb910fb654182e08897cd9827243f5",
+        "assembly": "Tl.Unity.KindsPure.Bench",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/KindsPure/Bench/Tl.Unity.KindsPure.Bench.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/KindsPure/Bench/Tl.Unity.KindsPure.Bench.asmdef",
+        "asmdef_sha256": "75edb74b4708a37907bb44d7e0dd386448bb910fb654182e08897cd9827243f5",
+        "assembly": "Tl.Unity.KindsPure.Bench",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/KindsPure/Tests/Tl.Unity.KindsPure.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/KindsPure/Tests/Tl.Unity.KindsPure.Tests.asmdef",
+        "asmdef_sha256": "1531247b0deaa5d606f99d54338e93a4f8bf024e2febea31a495c9646e59d338",
+        "assembly": "Tl.Unity.KindsPure.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/KindsPure/Tests/Tl.Unity.KindsPure.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/KindsPure/Tests/Tl.Unity.KindsPure.Tests.asmdef",
+        "asmdef_sha256": "1531247b0deaa5d606f99d54338e93a4f8bf024e2febea31a495c9646e59d338",
+        "assembly": "Tl.Unity.KindsPure.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/KindsPure/Tl.Unity.KindsPure.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/KindsPure/Tl.Unity.KindsPure.asmdef",
+        "asmdef_sha256": "8911a8d2c39069c0b327e5cd14ed0ed59c15d25bccd3593a13b9f93babcf7be4",
+        "assembly": "Tl.Unity.KindsPure",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/KindsPure/Tl.Unity.KindsPure.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/KindsPure/Tl.Unity.KindsPure.asmdef",
+        "asmdef_sha256": "8911a8d2c39069c0b327e5cd14ed0ed59c15d25bccd3593a13b9f93babcf7be4",
+        "assembly": "Tl.Unity.KindsPure",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Library/Tl.Unity.Library.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Library/Tl.Unity.Library.Tests.asmdef",
+        "asmdef_sha256": "716bf686188d3ef61dc0d13ab05b9ea496fc59364cc5ad407f8e57228adf5300",
+        "assembly": "Tl.Unity.Library.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Library/Tl.Unity.Library.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Library/Tl.Unity.Library.Tests.asmdef",
+        "asmdef_sha256": "716bf686188d3ef61dc0d13ab05b9ea496fc59364cc5ad407f8e57228adf5300",
+        "assembly": "Tl.Unity.Library.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/MenuEntries/Tl.Unity.MenuEntries.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/MenuEntries/Tl.Unity.MenuEntries.asmdef",
+        "asmdef_sha256": "5e70ab6368bea8c29f544f3d989e8b4e3793b3b2eace0f1b70a6044324a5748b",
+        "assembly": "Tl.Unity.MenuEntries",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/MenuEntries/Tl.Unity.MenuEntries.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/MenuEntries/Tl.Unity.MenuEntries.asmdef",
+        "asmdef_sha256": "5e70ab6368bea8c29f544f3d989e8b4e3793b3b2eace0f1b70a6044324a5748b",
+        "assembly": "Tl.Unity.MenuEntries",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/PackedRows/Tl.Unity.PackedRows.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/PackedRows/Tl.Unity.PackedRows.Tests.asmdef",
+        "asmdef_sha256": "561d2806b6f4cba426787bd49a9898ffc16ed945607100fb54adb5639a4c8a66",
+        "assembly": "Tl.Unity.PackedRows.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/PackedRows/Tl.Unity.PackedRows.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/PackedRows/Tl.Unity.PackedRows.Tests.asmdef",
+        "asmdef_sha256": "561d2806b6f4cba426787bd49a9898ffc16ed945607100fb54adb5639a4c8a66",
+        "assembly": "Tl.Unity.PackedRows.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Packs/Tl.Unity.Packs.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Packs/Tl.Unity.Packs.Tests.asmdef",
+        "asmdef_sha256": "4ccbee6d03307b495e437cdf614837902b7c5fd63e3cd0e0cb9e98e6bb1f9d72",
+        "assembly": "Tl.Unity.Packs.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Packs/Tl.Unity.Packs.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Packs/Tl.Unity.Packs.Tests.asmdef",
+        "asmdef_sha256": "4ccbee6d03307b495e437cdf614837902b7c5fd63e3cd0e0cb9e98e6bb1f9d72",
+        "assembly": "Tl.Unity.Packs.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Params/Tl.Unity.Params.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Params/Tl.Unity.Params.Tests.asmdef",
+        "asmdef_sha256": "6c13ff3fa28dbbb5c7f8bcc698daefdc37a59f8a32c1cd56c90d206e9a6df8a2",
+        "assembly": "Tl.Unity.Params.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Params/Tl.Unity.Params.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Params/Tl.Unity.Params.Tests.asmdef",
+        "asmdef_sha256": "6c13ff3fa28dbbb5c7f8bcc698daefdc37a59f8a32c1cd56c90d206e9a6df8a2",
+        "assembly": "Tl.Unity.Params.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Parity/Game/Tl.Unity.ParityGame.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Parity/Game/Tl.Unity.ParityGame.asmdef",
+        "asmdef_sha256": "7878870d595e06984d8e7bb8ac21c0a43b933f1d05d6d7a2f69805ddb26ee28d",
+        "assembly": "Tl.Unity.ParityGame",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Parity/Game/Tl.Unity.ParityGame.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Parity/Game/Tl.Unity.ParityGame.asmdef",
+        "asmdef_sha256": "7878870d595e06984d8e7bb8ac21c0a43b933f1d05d6d7a2f69805ddb26ee28d",
+        "assembly": "Tl.Unity.ParityGame",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Parity/Pack/Tl.Unity.ParityPack.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Parity/Pack/Tl.Unity.ParityPack.asmdef",
+        "asmdef_sha256": "499d34ea9d8004bbe81873e65927a0cf7ffbf20d213de79dd91d8837f674e36b",
+        "assembly": "Tl.Unity.ParityPack",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Parity/Pack/Tl.Unity.ParityPack.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Parity/Pack/Tl.Unity.ParityPack.asmdef",
+        "asmdef_sha256": "499d34ea9d8004bbe81873e65927a0cf7ffbf20d213de79dd91d8837f674e36b",
+        "assembly": "Tl.Unity.ParityPack",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Parity/Tests/Tl.Unity.ParityTests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Parity/Tests/Tl.Unity.ParityTests.asmdef",
+        "asmdef_sha256": "272c546bf4812292e8aa1c22abf6cdf39da3e8e19091c60fa19e7a6e5f7c9627",
+        "assembly": "Tl.Unity.ParityTests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Parity/Tests/Tl.Unity.ParityTests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Parity/Tests/Tl.Unity.ParityTests.asmdef",
+        "asmdef_sha256": "272c546bf4812292e8aa1c22abf6cdf39da3e8e19091c60fa19e7a6e5f7c9627",
+        "assembly": "Tl.Unity.ParityTests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Plain/Generator/Tl.Unity.Generate.Plain.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Plain/Generator/Tl.Unity.Generate.Plain.asmdef",
+        "asmdef_sha256": "8c3098a335c2c41e5fd2789253fae00a2050f819ee7a97158057b4b694417411",
+        "assembly": "Tl.Unity.Generate.Plain",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Plain/Generator/Tl.Unity.Generate.Plain.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Plain/Generator/Tl.Unity.Generate.Plain.asmdef",
+        "asmdef_sha256": "8c3098a335c2c41e5fd2789253fae00a2050f819ee7a97158057b4b694417411",
+        "assembly": "Tl.Unity.Generate.Plain",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Plain/Sample/Tl.Unity.Plain.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Plain/Sample/Tl.Unity.Plain.asmdef",
+        "asmdef_sha256": "54898807613ed45c095d4e460adf8451f5f7d58c1d826bf8ecace7154d700150",
+        "assembly": "Tl.Unity.Plain",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Plain/Sample/Tl.Unity.Plain.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Plain/Sample/Tl.Unity.Plain.asmdef",
+        "asmdef_sha256": "54898807613ed45c095d4e460adf8451f5f7d58c1d826bf8ecace7154d700150",
+        "assembly": "Tl.Unity.Plain",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Plain/Tests/Tl.Unity.Plain.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Plain/Tests/Tl.Unity.Plain.Tests.asmdef",
+        "asmdef_sha256": "b0c40cfdea8556b782fc22ab5c5a6b8a81d1c9b200d682d8c6f8dc6e04e16fab",
+        "assembly": "Tl.Unity.Plain.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Plain/Tests/Tl.Unity.Plain.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Plain/Tests/Tl.Unity.Plain.Tests.asmdef",
+        "asmdef_sha256": "b0c40cfdea8556b782fc22ab5c5a6b8a81d1c9b200d682d8c6f8dc6e04e16fab",
+        "assembly": "Tl.Unity.Plain.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Record/Tl.Unity.Record.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Record/Tl.Unity.Record.Tests.asmdef",
+        "asmdef_sha256": "08142bcd9bc0df19d772b3b7f334d28858db2f1b070dcd4e902f87b2eab9a9d1",
+        "assembly": "Tl.Unity.Record.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Record/Tl.Unity.Record.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Record/Tl.Unity.Record.Tests.asmdef",
+        "asmdef_sha256": "08142bcd9bc0df19d772b3b7f334d28858db2f1b070dcd4e902f87b2eab9a9d1",
+        "assembly": "Tl.Unity.Record.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/StartByCode/Tl.Unity.StartByCode.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/StartByCode/Tl.Unity.StartByCode.asmdef",
+        "asmdef_sha256": "bb5b755270f6fff1809b0f23e2cae94733eaec7afc5344763f845381761383ae",
+        "assembly": "Tl.Unity.StartByCode",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/StartByCode/Tl.Unity.StartByCode.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/StartByCode/Tl.Unity.StartByCode.asmdef",
+        "asmdef_sha256": "bb5b755270f6fff1809b0f23e2cae94733eaec7afc5344763f845381761383ae",
+        "assembly": "Tl.Unity.StartByCode",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Timeline/Tl.Unity.Tracks.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/Timeline/Tl.Unity.Tracks.Tests.asmdef",
+        "asmdef_sha256": "5d450b99cfce1cb354f14744a00723145d6a942c80ffeb5af6ce6851583e65ac",
+        "assembly": "Tl.Unity.Tracks.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Timeline/Tl.Unity.Tracks.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/Timeline/Tl.Unity.Tracks.Tests.asmdef",
+        "asmdef_sha256": "5d450b99cfce1cb354f14744a00723145d6a942c80ffeb5af6ce6851583e65ac",
+        "assembly": "Tl.Unity.Tracks.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/Tl.Unity.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/com.tl.unity.Tests.asmdef",
+        "asmdef_sha256": "13658736188b14f1189582251b3b64fec6dfdd7be534ad5029e0e599114f6652",
+        "assembly": "Tl.Unity.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/Tl.Unity.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/com.tl.unity.Tests.asmdef",
+        "asmdef_sha256": "13658736188b14f1189582251b3b64fec6dfdd7be534ad5029e0e599114f6652",
+        "assembly": "Tl.Unity.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/TwoAssembly/Game/Tl.Unity.PushGame.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/TwoAssembly/Game/Tl.Unity.PushGame.asmdef",
+        "asmdef_sha256": "786fe540bbbc97b4685b6d893281dc3dc22011cd3a8be0ce5af748bd247f7f3a",
+        "assembly": "Tl.Unity.PushGame",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/TwoAssembly/Game/Tl.Unity.PushGame.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/TwoAssembly/Game/Tl.Unity.PushGame.asmdef",
+        "asmdef_sha256": "786fe540bbbc97b4685b6d893281dc3dc22011cd3a8be0ce5af748bd247f7f3a",
+        "assembly": "Tl.Unity.PushGame",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/TwoAssembly/Pack/Tl.Unity.PushPack.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/TwoAssembly/Pack/Tl.Unity.PushPack.asmdef",
+        "asmdef_sha256": "fa42fec4453e313b503fd7b006dacc864af2cee4e07a063feddedf5310a6610e",
+        "assembly": "Tl.Unity.PushPack",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/TwoAssembly/Pack/Tl.Unity.PushPack.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/TwoAssembly/Pack/Tl.Unity.PushPack.asmdef",
+        "asmdef_sha256": "fa42fec4453e313b503fd7b006dacc864af2cee4e07a063feddedf5310a6610e",
+        "assembly": "Tl.Unity.PushPack",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Tests/TwoAssembly/Tests/Tl.Unity.PushTests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Tests/TwoAssembly/Tests/Tl.Unity.PushTests.asmdef",
+        "asmdef_sha256": "d28ae8f9293db0f24425f7a02bd12ea84f2a2f60396351f6dd1605208f4759f0",
+        "assembly": "Tl.Unity.PushTests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Tests/TwoAssembly/Tests/Tl.Unity.PushTests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Tests/TwoAssembly/Tests/Tl.Unity.PushTests.asmdef",
+        "asmdef_sha256": "d28ae8f9293db0f24425f7a02bd12ea84f2a2f60396351f6dd1605208f4759f0",
+        "assembly": "Tl.Unity.PushTests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Visibility/Tests/Tl.Unity.Visibility.Tests.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Visibility/Tests/Tl.Unity.Visibility.Tests.asmdef",
+        "asmdef_sha256": "819ce4a14a3853891585e5e4bb4bca5349a58dfcc743d55ae7f34930358b9424",
+        "assembly": "Tl.Unity.Visibility.Tests",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Visibility/Tests/Tl.Unity.Visibility.Tests.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Visibility/Tests/Tl.Unity.Visibility.Tests.asmdef",
+        "asmdef_sha256": "819ce4a14a3853891585e5e4bb4bca5349a58dfcc743d55ae7f34930358b9424",
+        "assembly": "Tl.Unity.Visibility.Tests",
+        "context": "tl-comment",
+        "kind": "project"
+      },
+      "unity/com.tl.unity/Visibility/Tl.Unity.Visibility.Analyzers.gen.props": {
+        "asmdef": "unity/com.tl.unity/Visibility/Tl.Unity.Visibility.asmdef",
+        "asmdef_sha256": "8454184d4870b0052f6420d48cdf100bbfd3aa3c8507a3dda149bbd0b02264e6",
+        "assembly": "Tl.Unity.Visibility",
+        "context": "tl-analyzer",
+        "kind": "analyzers"
+      },
+      "unity/com.tl.unity/Visibility/Tl.Unity.Visibility.gen.csproj": {
+        "asmdef": "unity/com.tl.unity/Visibility/Tl.Unity.Visibility.asmdef",
+        "asmdef_sha256": "8454184d4870b0052f6420d48cdf100bbfd3aa3c8507a3dda149bbd0b02264e6",
+        "assembly": "Tl.Unity.Visibility",
+        "context": "tl-comment",
+        "kind": "project"
+      }
+    }
+  },
+  "observed_inventory_sha256": "70889dd81f67893d1676e20453f0bf7e26e9b4e503f62b9476194c03bec287c1",
+  "observed_structure_sha256": "d587fe98d7dd3e485b7525dad14d5630714f8fec4762a33229dd9a65d44145fb"
+}

@@ -22,14 +22,21 @@ CANDIDATE = "5b711601c9a40a34ed71871a5466c301f3174a94"
 CANDIDATE_TREE = "f39bfb3fce540258d1739c775e8b2a29b17da3c4"
 TL = "aa1f748f551f60ab84e795cb447ffc32524ef304"
 TL_TREE = "6eb0c30c7729a709af2684b3db595b8671fe680b"
-PARENT = "c246101edd728c43db311775d9cba2b896cadc04"
-PARENT_TREE = "c8adee8710aa7b6f1cd945b05b700b1efeb6c93d"
+PARENT = "66a040f1f9e5dc9cb4a56d921524ead8508d3eff"
+PARENT_TREE = "1ce248723672e68bf429550fa6c224665cbb1755"
+PREVIOUS_PARENT = "c246101edd728c43db311775d9cba2b896cadc04"
+PREVIOUS_PARENT_TREE = "c8adee8710aa7b6f1cd945b05b700b1efeb6c93d"
 ORIGINAL_PARENT = "f09965c6e23ee465333ec4640844d91512ba73ba"
 ORIGINAL_PARENT_TREE = "72e8a2b522571e5144f267025d6895165933ed42"
 BRANCH = "refs/heads/ci/24-global-name-native-cost"
 WORKFLOW = ".github/workflows/native-global-name-cost.yml"
 CONTROLLER = "Checks~/native-global-name-cost.py"
 FIXTURE = "Checks~/native-global-name-cost-test.cs"
+GENERATED = "Checks~/native-global-name-cost-generated.py"
+GENERATED_EXPECTED = "Checks~/native-global-name-cost-generated.json"
+GENERATED_SHA = "4990f9b85ebf97d61827524d95eb7e316822e45d71a642f9051e0c2e2be2046e"
+GENERATED_EXPECTED_SHA = "450b0ae9bc55450d6237187d9da1cf9ab11f5a83a1fc2b40dfbb7a989b02b10a"
+FIXTURE_SHA = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
 TEST = "Tl.Target.Tests/TlSpawnTests.cs"
 PRODUCT = "Tl.Target/TlTargets.cs"
 TEST_NAME = "Tl.Targeting.Tests.TlSpawnTests.OrdinaryGlobalNameActivationCost"
@@ -121,24 +128,41 @@ def verify(control):
             and event["ref"] == BRANCH and event["created"] is False
             and event["forced"] is False and event["deleted"] is False
             and event["before"] == PARENT and event["after"] == os.environ["GITHUB_SHA"],
-            "Only the exact owner nonforce child of the actual failed cost-fixture compilation may run.")
+            "Only the exact owner nonforce child of the actual generated-source integrity failure may run.")
     tip = sh(["git", "ls-remote", "--exit-code", "--refs", "https://github.com/IAFahim/tl.target.git", BRANCH])
     head = os.environ["GITHUB_SHA"]
     require(tip == head + "\t" + BRANCH and git(control, "rev-parse", "HEAD") == head
             and git(control, "show", "-s", "--format=%P", "HEAD") == PARENT
             and git(control, "rev-parse", PARENT + "^{tree}") == PARENT_TREE
-            and git(control, "show", "-s", "--format=%P", PARENT) == ORIGINAL_PARENT
+            and git(control, "show", "-s", "--format=%P", PARENT) == PREVIOUS_PARENT
+            and git(control, "rev-parse", PREVIOUS_PARENT + "^{tree}") == PREVIOUS_PARENT_TREE
+            and git(control, "show", "-s", "--format=%P", PREVIOUS_PARENT) == ORIGINAL_PARENT
             and git(control, "rev-parse", ORIGINAL_PARENT + "^{tree}") == ORIGINAL_PARENT_TREE
             and sorted(git(control, "diff", "--name-status", PARENT, head).splitlines())
-            == sorted("M\t" + name for name in (CONTROLLER, FIXTURE, WORKFLOW))
+            == sorted(["M\t" + name for name in (CONTROLLER, WORKFLOW)] + ["A\t" + name for name in (GENERATED, GENERATED_EXPECTED)])
             and sorted(git(control, "diff", "--name-status", ORIGINAL_PARENT, head).splitlines())
-            == sorted("A\t" + name for name in (CONTROLLER, FIXTURE, WORKFLOW)),
+            == sorted("A\t" + name for name in (CONTROLLER, FIXTURE, WORKFLOW, GENERATED, GENERATED_EXPECTED)),
             "Unexpected live tip, failed parent, original ancestry, or exact validation-only paths.")
-    for name in (CONTROLLER, FIXTURE, WORKFLOW):
+    for name in (CONTROLLER, FIXTURE, WORKFLOW, GENERATED, GENERATED_EXPECTED):
         require(git(control, "ls-tree", "HEAD", name).split()[0] == "100644"
                 and git_blob(ordinary_file(control / name).read_bytes()) == git(control, "rev-parse", "HEAD:" + name),
                 "Changed validation file identity: " + name)
+    require(file_sha(control / FIXTURE) == FIXTURE_SHA and file_sha(control / GENERATED) == GENERATED_SHA
+            and file_sha(control / GENERATED_EXPECTED) == GENERATED_EXPECTED_SHA, "Exact fixture/generated validation sources changed.")
     print("TARGET24_COST_VALIDATED", head, BASE, CANDIDATE, TL, flush=True)
+
+def load_generated(control):
+    path = ordinary_file(control / GENERATED)
+    require(file_sha(path) == GENERATED_SHA, "Exact generated validator changed.")
+    spec = importlib.util.spec_from_file_location("target24_generated", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module, module.load_expected(control / GENERATED_EXPECTED)
+
+def compiled_arms(phase, after=False):
+    position = len(PHASES) if phase == "cleanup" else PHASES.index(phase)
+    bound = position + int(after)
+    return tuple(arm for arm in ("stock", "candidate") if PHASES.index("compile-" + arm) < bound)
 
 def runner_identity():
     require(os.environ["RUNNER_NAME"] == RUNNER and os.environ["RUNNER_OS"] == "Linux"
@@ -284,7 +308,7 @@ def archive(cwd, destination, selected=()):
                 "Archived blob/mode differs: " + name)
 
 def choose_editor(root):
-    resolver = root / "tl" / "eng/unity/unity_editor.py"
+    resolver = root / "stock/tl/eng/unity/unity_editor.py"
     require(git_blob(ordinary_file(resolver).read_bytes()) == "17cc190cb1c02f330973ed45c1eb7037f2842147",
             "Pinned installed-Editor resolver changed.")
     spec = importlib.util.spec_from_file_location("pinned_editor", resolver)
@@ -298,8 +322,14 @@ def choose_editor(root):
     require(editor.name == "Unity" and os.access(editor, os.X_OK), "Unexpected existing Editor executable.")
     return editor, {"path": str(editor), "sha256": file_sha(editor), "stat": binary_stat(editor)}
 
-def source_receipts(root):
-    return {name: tree_manifest(root / name) for name in ("stock", "candidate", "tl")}
+def target_package(root, arm):
+    return root / arm / "target"
+
+def tl_package(root, arm):
+    return root / arm / "tl/unity/com.tl.unity"
+
+def arm_project(root, arm):
+    return root / arm / "project"
 
 def manifest(project, package, tl):
     path = ordinary_file(project / "Packages" / "manifest.json")
@@ -400,6 +430,8 @@ def summarize(root):
     reports = []
     cumulative = 0.0
     previous_wall = 0.0
+    generated_hashes = {arm: file_sha(ordinary_file(root / (arm + "-generated.json"))) for arm in ("stock", "candidate")}
+    equality_sha = file_sha(ordinary_file(root / "generated-equivalence.json"))
     for phase in PHASES[:-1]:
         path = ordinary_dir(root / "receipts" / phase)
         receipt = json.loads(ordinary_file(path / "phase.json").read_text())
@@ -408,6 +440,10 @@ def summarize(root):
                 and receipt["editor"] == identity["editor"]
                 and receipt["controller_sha256"] == identity["controller_sha256"]
                 and receipt["fixture_sha256"] == identity["fixture_sha256"]
+                and receipt["generated_helper_sha256"] == identity["generated_helper_sha256"] == GENERATED_SHA
+                and receipt["generated_expected_sha256"] == identity["generated_expected_sha256"] == GENERATED_EXPECTED_SHA
+                and receipt["generated_receipts"] == {arm: generated_hashes[arm] for arm in compiled_arms(phase, True)}
+                and receipt["generated_equivalence_sha256"] == (equality_sha if len(compiled_arms(phase, True)) == 2 else None)
                 and receipt["source_sha256"] == identity["source_sha256"] == file_sha(root / "source-manifests.json")
                 and json.loads(ordinary_file(path / "host.json").read_text()) == identity,
                 "Missing or changed exact phase/run/host receipt.")
@@ -448,11 +484,13 @@ def summarize(root):
     return {"order": [p for p, _ in reports], "runtime": reports[0][1]["runtime"],
             "digest": reports[0][1]["digest"], "pairs": pairs,
             "native_active_seconds": cumulative, "wall_seconds_through_last_measurement": previous_wall,
+            "generated_receipts": generated_hashes, "generated_equivalence_sha256": equality_sha,
             "assessment": "Actual evidence only. Independent reviewer must assess every paired cost and noise; no automatic speed/merge claim."}
 
 def main():
     control = ordinary_dir(Path.cwd())
     verify(control)
+    generated, expected_generated = load_generated(control)
     if len(sys.argv) == 2 and sys.argv[1] == "verify":
         return
     require(len(sys.argv) == 2 and (sys.argv[1] == os.environ["T24C_PHASE"]
@@ -510,6 +548,8 @@ def main():
                     and identity["host"] == runner_identity() and identity["lock"] == str(lock)
                     and identity["controller_sha256"] == file_sha(control / CONTROLLER)
                     and identity["fixture_sha256"] == file_sha(control / FIXTURE)
+                    and identity["generated_helper_sha256"] == file_sha(control / GENERATED) == GENERATED_SHA
+                    and identity["generated_expected_sha256"] == file_sha(control / GENERATED_EXPECTED) == GENERATED_EXPECTED_SHA
                     and identity["source_sha256"] == file_sha(ordinary_file(root / "source-manifests.json")),
                     "Exact same-run canonical root/host/controller/source identity changed.")
         except BaseException:
@@ -598,6 +638,7 @@ def main():
             root.mkdir(mode=0o700)
             identity = {"token": token, "root": root_identity(root), "host": host, "lock": str(lock),
                         "controller_sha256": file_sha(control / CONTROLLER), "fixture_sha256": file_sha(control / FIXTURE),
+                        "generated_helper_sha256": GENERATED_SHA, "generated_expected_sha256": GENERATED_EXPECTED_SHA,
                         "started": time.time(), "started_monotonic": time.monotonic()}
             write_json(root / "identity.json", identity)
             (root / "receipts").mkdir(mode=0o700)
@@ -610,38 +651,41 @@ def main():
             require(git(sources["candidate"], "show", "-s", "--format=%P", "HEAD") == BASE, "Wrong candidate parent.")
             subprocess.run(["bash", "tools/sync-unity.sh", "--check"], cwd=sources["tl"], check=True)
             checkout(sources["tl"], TL, TL_TREE)
-            archive(sources["stock"], root / "stock")
-            archive(sources["candidate"], root / "candidate")
-            archive(sources["tl"], root / "tl", ("unity/com.tl.unity", "eng/unity/unity_editor.py"))
-            candidate = ordinary_file(root / "candidate" / TEST).read_bytes()
+            for arm in ("stock", "candidate"):
+                (root / arm).mkdir(mode=0o700)
+                archive(sources[arm], target_package(root, arm))
+                archive(sources["tl"], root / arm / "tl", ("unity/com.tl.unity", "eng/unity/unity_editor.py"))
+            candidate = ordinary_file(target_package(root, "candidate") / TEST).read_bytes()
             require(git_blob(candidate) == "4808431bcb8d824a73eb2c7e8637ea9e3c06c308"
-                    and git_blob(ordinary_file(root / "stock" / TEST).read_bytes()) == "f5af35928f72e0829ab532724004ba1382fa720f"
-                    and git_blob(ordinary_file(root / "stock" / PRODUCT).read_bytes()) == "71dacde42158a520e0b5f8885d89b59fb69c0037"
-                    and git_blob(ordinary_file(root / "candidate" / PRODUCT).read_bytes()) == "b9e515aac9d8e08d7f91eb121e21352b8249f2d9",
+                    and git_blob(ordinary_file(target_package(root, "stock") / TEST).read_bytes()) == "f5af35928f72e0829ab532724004ba1382fa720f"
+                    and git_blob(ordinary_file(target_package(root, "stock") / PRODUCT).read_bytes()) == "71dacde42158a520e0b5f8885d89b59fb69c0037"
+                    and git_blob(ordinary_file(target_package(root, "candidate") / PRODUCT).read_bytes()) == "b9e515aac9d8e08d7f91eb121e21352b8249f2d9",
                     "Wrong exact existing source/test blobs.")
             anchor = b"        [TestCase(false)]\n        [TestCase(true)]\n        public void AGlobalGameObjectKeepsItsNameWhileItStillExists"
             require(candidate.count(anchor) == 1, "Wrong unique test insertion point.")
             overlay = candidate.replace(anchor, ordinary_file(control / FIXTURE).read_bytes() + anchor, 1)
             for arm in ("stock", "candidate"):
-                (root / arm / TEST).write_bytes(overlay)
-            write_json(root / "source-manifests.json", source_receipts(root))
+                (target_package(root, arm) / TEST).write_bytes(overlay)
+            baseline = generated.scan(root)
+            generated.validate_baseline(root, baseline, expected_generated)
+            write_json(root / "source-manifests.json", baseline)
             identity["source_sha256"] = file_sha(root / "source-manifests.json")
             editor, binary = choose_editor(root)
             identity["editor"] = binary
             write_json(root / "identity.json", identity)
             write_json(report / "host.json", identity)
             write_json(root / "state.json", {"phase": phase, "status": "running", "active_seconds": 0.0})
-            native(editor, ["-createProject", str(root / "stock-project"), "-quit"], report / "create.log")
-            project = ordinary_dir(root / "stock-project")
-            template = root / "candidate-project"
+            native(editor, ["-createProject", str(arm_project(root, "stock")), "-quit"], report / "create.log")
+            project = ordinary_dir(arm_project(root, "stock"))
+            template = arm_project(root, "candidate")
             template.mkdir(mode=0o700)
             for name in ("Assets", "ProjectSettings", "Packages"):
                 ordinary_dir(project / name)
                 tree_manifest(project / name)
                 shutil.copytree(project / name, template / name)
             for arm in ("stock", "candidate"):
-                manifest(root / (arm + "-project"), root / arm, root / "tl/unity/com.tl.unity")
-            write_json(report / "source-manifests.json", source_receipts(root))
+                manifest(arm_project(root, arm), target_package(root, arm), tl_package(root, arm))
+            write_json(report / "source-manifests.json", baseline)
         else:
             identity = json.loads(ordinary_file(root / "identity.json").read_text())
             bound_root(identity)
@@ -652,8 +696,8 @@ def main():
                     and state["status"] == "done" and 0 <= state["active_seconds"] <= MAX_ACTIVE_SECONDS,
                     "Previous phase never completed normally or active budget invalid.")
             cumulative_active = state["active_seconds"]
-            require(source_receipts(root) == json.loads(ordinary_file(root / "source-manifests.json").read_text()),
-                    "Persistent exact source changed.")
+            baseline = json.loads(ordinary_file(root / "source-manifests.json").read_text())
+            generated.verify_state(root, baseline, expected_generated, compiled_arms(phase), report=report)
             editor, binary = choose_editor(root)
             require(binary == identity["editor"], "Actual existing Editor binary changed across phases.")
             write_json(report / "host.json", identity)
@@ -663,18 +707,20 @@ def main():
                         "Missing completed aggregate receipt.")
             elif phase.startswith("compile-"):
                 arm = phase.split("-")[-1]
-                project = ordinary_dir(root / (arm + "-project"))
+                project = ordinary_dir(arm_project(root, arm))
                 native(editor, ["-projectPath", str(project), "-quit"], report / "compile.log")
-                resolved(project, root / arm, root / "tl/unity/com.tl.unity", report / "graph")
+                resolved(project, target_package(root, arm), tl_package(root, arm), report / "graph")
                 compiled = assemblies(project)
                 absent(root / (arm + "-compiled.json"))
                 write_json(root / (arm + "-compiled.json"), compiled)
                 write_json(report / "compiled.json", compiled)
+                generated.complete_compile(root, report, baseline, expected_generated, arm, compiled_arms(phase))
             elif phase == "finish":
                 write_json(report / "summary.json", summarize(root))
+                shutil.copyfile(ordinary_file(root / "generated-equivalence.json"), report / "generated-equivalence.json")
             else:
                 arm = phase.split("-")[-1]
-                project = ordinary_dir(root / (arm + "-project"))
+                project = ordinary_dir(arm_project(root, arm))
                 compiled_file = ordinary_file(root / (arm + "-compiled.json"))
                 compiled_receipt = ordinary_file(root / "receipts" / ("compile-" + arm) / "compiled.json")
                 compile_phase = json.loads(ordinary_file(compiled_receipt.parent / "phase.json").read_text())
@@ -682,24 +728,26 @@ def main():
                         "Actual compiled receipt drift before timing.")
                 compiled = json.loads(compiled_file.read_text())
                 require(assemblies(project) == compiled, "Precompiled script assembly drift before timing.")
-                resolved(project, root / arm, root / "tl/unity/com.tl.unity", report / "before-graph")
+                resolved(project, target_package(root, arm), tl_package(root, arm), report / "before-graph")
                 quiet(report / "quiet-before.json")
                 native(editor, ["-projectPath", str(project), "-runTests", "-testPlatform", "PlayMode",
                                 "-testFilter", TEST_NAME, "-testResults", str(report / "PlayMode.xml")],
                        report / "PlayMode.log", measured=True)
                 quiet(report / "quiet-after.json")
                 require(assemblies(project) == compiled, "Actual script assembly drift during timing.")
-                resolved(project, root / arm, root / "tl/unity/com.tl.unity", report / "after-graph")
+                resolved(project, target_package(root, arm), tl_package(root, arm), report / "after-graph")
                 write_json(report / "measure.json", raw_result(report / "PlayMode.xml", project, compiled))
                 write_json(report / "compiled.json", compiled)
         bound_root(identity)
         wall_bound(identity)
-        require(source_receipts(root) == json.loads(ordinary_file(root / "source-manifests.json").read_text()),
-                "Exact package source changed during phase.")
+        generated_binding = generated.verify_state(root, baseline, expected_generated, compiled_arms(phase, True),
+                fresh_receipt=phase.split("-")[-1] if phase.startswith("compile-") else None, report=report)
         write_json(report / "host.json", identity)
         receipt = {"token": token, "phase": phase, "root": identity["root"], "host": identity["host"],
                    "editor": identity["editor"], "controller_sha256": file_sha(control / CONTROLLER),
                    "fixture_sha256": file_sha(control / FIXTURE), "source_sha256": file_sha(root / "source-manifests.json"),
+                   "generated_helper_sha256": GENERATED_SHA, "generated_expected_sha256": GENERATED_EXPECTED_SHA,
+                   **generated_binding,
                    "phase_active_seconds": phase_active, "cumulative_active_seconds": cumulative_active,
                    "wall_since_prepare_seconds": time.monotonic() - identity["started_monotonic"]}
         if (report / "compiled.json").is_file():
@@ -739,7 +787,7 @@ def main():
             destination = root / "receipts" / phase
             absent(destination)
             destination.mkdir(mode=0o700)
-            for name in ("measure.json", "compiled.json", "host.json", "summary.json", "phase.json"):
+            for name in ("measure.json", "compiled.json", "host.json", "summary.json", "phase.json", "generated.json", "generated-equivalence.json"):
                 source = report / name
                 if source.is_file():
                     shutil.copyfile(ordinary_file(source), destination / name)
