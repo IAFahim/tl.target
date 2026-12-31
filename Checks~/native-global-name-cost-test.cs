@@ -14,7 +14,10 @@
 
         static void CostAssembly(System.Reflection.Assembly assembly)
         {
-            var location = System.IO.Path.GetFullPath(assembly.Location);
+            var loaded = assembly.GetLoadedAssemblyPath();
+            if (string.IsNullOrEmpty(loaded))
+                throw new System.InvalidOperationException("Unity did not report the actual loaded assembly path.");
+            var location = System.IO.Path.GetFullPath(loaded);
             Assert.IsTrue(System.IO.File.Exists(location));
             using var hash = System.Security.Cryptography.SHA256.Create();
             using var input = System.IO.File.OpenRead(location);

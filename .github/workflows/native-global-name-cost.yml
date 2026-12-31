@@ -16,9 +16,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: ubuntu-latest
@@ -27,14 +27,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
-      - name: Check exact first owner creation, live tip, ancestry, and immutable reviewed files
+      - name: Check exact nonforce repair of failed validation-only fixture, live tip, ancestry and immutable files
         shell: bash
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
   prepare:
     needs: verify
@@ -44,9 +44,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -75,7 +75,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -83,8 +83,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Check out exact stock package
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -117,8 +117,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -136,9 +136,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -163,7 +163,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -171,8 +171,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -180,8 +180,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -199,9 +199,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -226,7 +226,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -234,8 +234,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -243,8 +243,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -262,9 +262,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -289,7 +289,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -297,8 +297,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -306,8 +306,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -325,9 +325,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -352,7 +352,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -360,8 +360,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -369,8 +369,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -388,9 +388,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -415,7 +415,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -423,8 +423,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -432,8 +432,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -451,9 +451,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -478,7 +478,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -486,8 +486,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -495,8 +495,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -514,9 +514,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -541,7 +541,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -549,8 +549,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -558,8 +558,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -577,9 +577,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -604,7 +604,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -612,8 +612,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -621,8 +621,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -640,9 +640,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -667,7 +667,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -675,8 +675,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -684,8 +684,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -703,9 +703,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -730,7 +730,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -738,8 +738,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -747,8 +747,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -766,9 +766,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -793,7 +793,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -801,8 +801,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -810,8 +810,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -829,9 +829,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -856,7 +856,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -864,8 +864,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -873,8 +873,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -892,9 +892,9 @@ jobs:
       github.repository_owner == 'IAFahim' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event_name == 'push' && github.event.repository.id == 1513959439 &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.forced == false && github.event.deleted == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'c246101edd728c43db311775d9cba2b896cadc04' &&
       github.event.after == github.sha && github.run_attempt == '1' &&
       github.ref == 'refs/heads/ci/24-global-name-native-cost'
     runs-on: [self-hosted, Linux, X64, unity]
@@ -919,7 +919,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: ${{ env.T24C_CONTROL }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           clean: false
       - name: Reverify immutable exact owner-reviewed source before any licensed work
@@ -927,8 +927,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' verify
       - name: Run one physically isolated reviewed phase
         timeout-minutes: 10
@@ -936,8 +936,8 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' "$T24C_PHASE"
       - name: Upload exact raw phase receipts
         if: always()
@@ -953,6 +953,6 @@ jobs:
         working-directory: ${{ env.T24C_CONTROL }}
         run: |
           set -euo pipefail
-          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "419629f37ae6443ece6e1d8f71f0192a3aa307c4e7ad8ac0a968b70f4280e944"
-          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "eeeea32bf07589c2ce1bc732a4936d43fe0b412f8a636fb919607c1b683ec751"
+          test "$(sha256sum 'Checks~/native-global-name-cost.py' | cut -d' ' -f1)" = "743bdece6f746c2f23fb0d62afe3e39bb600d096873ef2558b6cb9f9e0bb7f7f"
+          test "$(sha256sum 'Checks~/native-global-name-cost-test.cs' | cut -d' ' -f1)" = "4a97aacb44de3b5c18d0d8322585cf375dace48876d29f2d4f0f738536ca4765"
           python3 -I -B 'Checks~/native-global-name-cost.py' cleanup

@@ -22,8 +22,10 @@ CANDIDATE = "5b711601c9a40a34ed71871a5466c301f3174a94"
 CANDIDATE_TREE = "f39bfb3fce540258d1739c775e8b2a29b17da3c4"
 TL = "aa1f748f551f60ab84e795cb447ffc32524ef304"
 TL_TREE = "6eb0c30c7729a709af2684b3db595b8671fe680b"
-PARENT = "f09965c6e23ee465333ec4640844d91512ba73ba"
-PARENT_TREE = "72e8a2b522571e5144f267025d6895165933ed42"
+PARENT = "c246101edd728c43db311775d9cba2b896cadc04"
+PARENT_TREE = "c8adee8710aa7b6f1cd945b05b700b1efeb6c93d"
+ORIGINAL_PARENT = "f09965c6e23ee465333ec4640844d91512ba73ba"
+ORIGINAL_PARENT_TREE = "72e8a2b522571e5144f267025d6895165933ed42"
 BRANCH = "refs/heads/ci/24-global-name-native-cost"
 WORKFLOW = ".github/workflows/native-global-name-cost.yml"
 CONTROLLER = "Checks~/native-global-name-cost.py"
@@ -116,18 +118,22 @@ def verify(control):
             and re.fullmatch(r"[0-9]+", os.environ["GITHUB_RUN_ID"])
             and event["repository"]["id"] == 1513959439
             and event["repository"]["owner"]["login"] == event["sender"]["login"] == "IAFahim"
-            and event["ref"] == BRANCH and event["created"] is True
+            and event["ref"] == BRANCH and event["created"] is False
             and event["forced"] is False and event["deleted"] is False
-            and event["before"] == "0" * 40 and event["after"] == os.environ["GITHUB_SHA"],
-            "Only the exact first owner creation of the validation-only cost branch may run.")
+            and event["before"] == PARENT and event["after"] == os.environ["GITHUB_SHA"],
+            "Only the exact owner nonforce child of the actual failed cost-fixture compilation may run.")
     tip = sh(["git", "ls-remote", "--exit-code", "--refs", "https://github.com/IAFahim/tl.target.git", BRANCH])
     head = os.environ["GITHUB_SHA"]
     require(tip == head + "\t" + BRANCH and git(control, "rev-parse", "HEAD") == head
             and git(control, "show", "-s", "--format=%P", "HEAD") == PARENT
             and git(control, "rev-parse", PARENT + "^{tree}") == PARENT_TREE
+            and git(control, "show", "-s", "--format=%P", PARENT) == ORIGINAL_PARENT
+            and git(control, "rev-parse", ORIGINAL_PARENT + "^{tree}") == ORIGINAL_PARENT_TREE
             and sorted(git(control, "diff", "--name-status", PARENT, head).splitlines())
+            == sorted("M\t" + name for name in (CONTROLLER, FIXTURE, WORKFLOW))
+            and sorted(git(control, "diff", "--name-status", ORIGINAL_PARENT, head).splitlines())
             == sorted("A\t" + name for name in (CONTROLLER, FIXTURE, WORKFLOW)),
-            "Unexpected live tip, parent, tree, or validation file set.")
+            "Unexpected live tip, failed parent, original ancestry, or exact validation-only paths.")
     for name in (CONTROLLER, FIXTURE, WORKFLOW):
         require(git(control, "ls-tree", "HEAD", name).split()[0] == "100644"
                 and git_blob(ordinary_file(control / name).read_bytes()) == git(control, "rev-parse", "HEAD:" + name),
