@@ -18,12 +18,16 @@ from pathlib import Path
 
 BASE = "1efc3afec7d6816f86556c7eb1ece07d5632b27a"
 BASE_TREE = "206a81d22545db99f89c5e3857cea0c5e5ef84c2"
-CANDIDATE = "5b711601c9a40a34ed71871a5466c301f3174a94"
-CANDIDATE_TREE = "f39bfb3fce540258d1739c775e8b2a29b17da3c4"
+CANDIDATE = "d5dd20444e422daaaca1afb11ee7af5192ebb42c"
+CANDIDATE_TREE = "b54e00f037fa19b179096afe30ff44fe5d5001a8"
+CANDIDATE_PARENT = "5b711601c9a40a34ed71871a5466c301f3174a94"
+CANDIDATE_PARENT_TREE = "f39bfb3fce540258d1739c775e8b2a29b17da3c4"
 TL = "aa1f748f551f60ab84e795cb447ffc32524ef304"
 TL_TREE = "6eb0c30c7729a709af2684b3db595b8671fe680b"
-PARENT = "e0f98821de66fc7d4c0d23c24269104c07fb6c60"
-PARENT_TREE = "84c6e954984a8c17292d88dab163cf4f1e56550c"
+PARENT = "bad02f1a9bc4e4fca16267266ce3076b16b2f597"
+PARENT_TREE = "203f70015829e3975707e4ec6b64aa8264c5a903"
+READINESS_PARENT = "e0f98821de66fc7d4c0d23c24269104c07fb6c60"
+READINESS_PARENT_TREE = "84c6e954984a8c17292d88dab163cf4f1e56550c"
 PREVIOUS_PARENT = "66a040f1f9e5dc9cb4a56d921524ead8508d3eff"
 PREVIOUS_PARENT_TREE = "1ce248723672e68bf429550fa6c224665cbb1755"
 EARLIER_PARENT = "c246101edd728c43db311775d9cba2b896cadc04"
@@ -134,23 +138,25 @@ def verify(control):
             and event["ref"] == BRANCH and event["created"] is False
             and event["forced"] is False and event["deleted"] is False
             and event["before"] == PARENT and event["after"] == os.environ["GITHUB_SHA"],
-            "Only the exact owner nonforce child of the actual late-menu measured compilation failure may run.")
+            "Only the exact owner nonforce child of the completed matched cost proof may run.")
     tip = sh(["git", "ls-remote", "--exit-code", "--refs", "https://github.com/IAFahim/tl.target.git", BRANCH])
     head = os.environ["GITHUB_SHA"]
     require(tip == head + "\t" + BRANCH and git(control, "rev-parse", "HEAD") == head
             and git(control, "show", "-s", "--format=%P", "HEAD") == PARENT
             and git(control, "rev-parse", PARENT + "^{tree}") == PARENT_TREE
-            and git(control, "show", "-s", "--format=%P", PARENT) == PREVIOUS_PARENT
+            and git(control, "show", "-s", "--format=%P", PARENT) == READINESS_PARENT
+            and git(control, "rev-parse", READINESS_PARENT + "^{tree}") == READINESS_PARENT_TREE
+            and git(control, "show", "-s", "--format=%P", READINESS_PARENT) == PREVIOUS_PARENT
             and git(control, "rev-parse", PREVIOUS_PARENT + "^{tree}") == PREVIOUS_PARENT_TREE
             and git(control, "show", "-s", "--format=%P", PREVIOUS_PARENT) == EARLIER_PARENT
             and git(control, "rev-parse", EARLIER_PARENT + "^{tree}") == EARLIER_PARENT_TREE
             and git(control, "show", "-s", "--format=%P", EARLIER_PARENT) == ORIGINAL_PARENT
             and git(control, "rev-parse", ORIGINAL_PARENT + "^{tree}") == ORIGINAL_PARENT_TREE
             and sorted(git(control, "diff", "--name-status", PARENT, head).splitlines())
-            == sorted(["M\t" + name for name in (CONTROLLER, WORKFLOW, GENERATED)] + ["A\t" + name for name in (MENU, MENU_SOURCE)])
+            == sorted("M\t" + name for name in (CONTROLLER, WORKFLOW))
             and sorted(git(control, "diff", "--name-status", ORIGINAL_PARENT, head).splitlines())
             == sorted("A\t" + name for name in (CONTROLLER, FIXTURE, WORKFLOW, GENERATED, GENERATED_EXPECTED, MENU, MENU_SOURCE)),
-            "Unexpected live tip, failed parent, original ancestry, or exact validation-only paths.")
+            "Unexpected live tip, completed prior parent, original ancestry, or exact validation-only paths.")
     for name in (CONTROLLER, FIXTURE, WORKFLOW, GENERATED, GENERATED_EXPECTED, MENU, MENU_SOURCE):
         require(git(control, "ls-tree", "HEAD", name).split()[0] == "100644"
                 and git_blob(ordinary_file(control / name).read_bytes()) == git(control, "rev-parse", "HEAD:" + name),
@@ -306,6 +312,18 @@ def checkout(cwd, commit, tree):
     require(git(cwd, "rev-parse", "HEAD") == commit and git(cwd, "rev-parse", "HEAD^{tree}") == tree
             and not git(cwd, "status", "--porcelain", "--untracked-files=all"),
             "Source checkout differs from exact accepted/reviewed bytes: " + str(cwd))
+
+def verify_candidate_revision(cwd):
+    require(git(cwd, "show", "-s", "--format=%P", "HEAD") == CANDIDATE_PARENT
+            and git(cwd, "rev-parse", CANDIDATE_PARENT + "^{tree}") == CANDIDATE_PARENT_TREE
+            and git(cwd, "show", "-s", "--format=%P", CANDIDATE_PARENT) == BASE
+            and git(cwd, "rev-parse", BASE + "^{tree}") == BASE_TREE
+            and git(cwd, "diff", "--name-status", CANDIDATE_PARENT, "HEAD") == "M\t" + PRODUCT
+            and git(cwd, "rev-parse", CANDIDATE_PARENT + ":" + PRODUCT) == "b9e515aac9d8e08d7f91eb121e21352b8249f2d9"
+            and git(cwd, "rev-parse", "HEAD:" + PRODUCT) == "7819c0180e392b444f03372d604e8fb6f158b938"
+            and git(cwd, "rev-parse", CANDIDATE_PARENT + ":" + TEST) == git(cwd, "rev-parse", "HEAD:" + TEST)
+            == "4808431bcb8d824a73eb2c7e8637ea9e3c06c308",
+            "Wrong revised candidate parent, exact single product change, or unchanged native test fixture.")
 
 def archive(cwd, destination, selected=()):
     destination.mkdir(mode=0o700)
@@ -685,7 +703,7 @@ def main():
             checkout(sources["stock"], BASE, BASE_TREE)
             checkout(sources["candidate"], CANDIDATE, CANDIDATE_TREE)
             checkout(sources["tl"], TL, TL_TREE)
-            require(git(sources["candidate"], "show", "-s", "--format=%P", "HEAD") == BASE, "Wrong candidate parent.")
+            verify_candidate_revision(sources["candidate"])
             subprocess.run(["bash", "tools/sync-unity.sh", "--check"], cwd=sources["tl"], check=True)
             checkout(sources["tl"], TL, TL_TREE)
             for arm in ("stock", "candidate"):
@@ -696,7 +714,7 @@ def main():
             require(git_blob(candidate) == "4808431bcb8d824a73eb2c7e8637ea9e3c06c308"
                     and git_blob(ordinary_file(target_package(root, "stock") / TEST).read_bytes()) == "f5af35928f72e0829ab532724004ba1382fa720f"
                     and git_blob(ordinary_file(target_package(root, "stock") / PRODUCT).read_bytes()) == "71dacde42158a520e0b5f8885d89b59fb69c0037"
-                    and git_blob(ordinary_file(target_package(root, "candidate") / PRODUCT).read_bytes()) == "b9e515aac9d8e08d7f91eb121e21352b8249f2d9",
+                    and git_blob(ordinary_file(target_package(root, "candidate") / PRODUCT).read_bytes()) == "7819c0180e392b444f03372d604e8fb6f158b938",
                     "Wrong exact existing source/test blobs.")
             anchor = b"        [TestCase(false)]\n        [TestCase(true)]\n        public void AGlobalGameObjectKeepsItsNameWhileItStillExists"
             require(candidate.count(anchor) == 1, "Wrong unique test insertion point.")
