@@ -24,8 +24,10 @@ CANDIDATE_PARENT = "5b711601c9a40a34ed71871a5466c301f3174a94"
 CANDIDATE_PARENT_TREE = "f39bfb3fce540258d1739c775e8b2a29b17da3c4"
 TL = "aa1f748f551f60ab84e795cb447ffc32524ef304"
 TL_TREE = "6eb0c30c7729a709af2684b3db595b8671fe680b"
-PARENT = "bad02f1a9bc4e4fca16267266ce3076b16b2f597"
-PARENT_TREE = "203f70015829e3975707e4ec6b64aa8264c5a903"
+PARENT = "cf6f60b2db1a46976d65437ce11b482a13543e99"
+PARENT_TREE = "c5d6754be68ef4471dc13725b2002a16d299447a"
+COST_REBIND_PARENT = "bad02f1a9bc4e4fca16267266ce3076b16b2f597"
+COST_REBIND_PARENT_TREE = "203f70015829e3975707e4ec6b64aa8264c5a903"
 READINESS_PARENT = "e0f98821de66fc7d4c0d23c24269104c07fb6c60"
 READINESS_PARENT_TREE = "84c6e954984a8c17292d88dab163cf4f1e56550c"
 PREVIOUS_PARENT = "66a040f1f9e5dc9cb4a56d921524ead8508d3eff"
@@ -82,6 +84,7 @@ MAX_WALL_SECONDS = 10800
 MAX_ACTIVE_SECONDS = 3600
 MAX_PHASE_SECONDS = 600
 RESERVE_BYTES = 8 * 1024**3
+ADMISSION_MEMORY_BYTES = 20 * 1024**3
 
 def require(condition, message):
     if not condition:
@@ -138,13 +141,15 @@ def verify(control):
             and event["ref"] == BRANCH and event["created"] is False
             and event["forced"] is False and event["deleted"] is False
             and event["before"] == PARENT and event["after"] == os.environ["GITHUB_SHA"],
-            "Only the exact owner nonforce child of the completed matched cost proof may run.")
+            "Only the exact owner nonforce child of the measured resource-admission hold may run.")
     tip = sh(["git", "ls-remote", "--exit-code", "--refs", "https://github.com/IAFahim/tl.target.git", BRANCH])
     head = os.environ["GITHUB_SHA"]
     require(tip == head + "\t" + BRANCH and git(control, "rev-parse", "HEAD") == head
             and git(control, "show", "-s", "--format=%P", "HEAD") == PARENT
             and git(control, "rev-parse", PARENT + "^{tree}") == PARENT_TREE
-            and git(control, "show", "-s", "--format=%P", PARENT) == READINESS_PARENT
+            and git(control, "show", "-s", "--format=%P", PARENT) == COST_REBIND_PARENT
+            and git(control, "rev-parse", COST_REBIND_PARENT + "^{tree}") == COST_REBIND_PARENT_TREE
+            and git(control, "show", "-s", "--format=%P", COST_REBIND_PARENT) == READINESS_PARENT
             and git(control, "rev-parse", READINESS_PARENT + "^{tree}") == READINESS_PARENT_TREE
             and git(control, "show", "-s", "--format=%P", READINESS_PARENT) == PREVIOUS_PARENT
             and git(control, "rev-parse", PREVIOUS_PARENT + "^{tree}") == PREVIOUS_PARENT_TREE
@@ -156,7 +161,7 @@ def verify(control):
             == sorted("M\t" + name for name in (CONTROLLER, WORKFLOW))
             and sorted(git(control, "diff", "--name-status", ORIGINAL_PARENT, head).splitlines())
             == sorted("A\t" + name for name in (CONTROLLER, FIXTURE, WORKFLOW, GENERATED, GENERATED_EXPECTED, MENU, MENU_SOURCE)),
-            "Unexpected live tip, completed prior parent, original ancestry, or exact validation-only paths.")
+            "Unexpected live tip, resource-held parent, original ancestry, or exact validation-only paths.")
     for name in (CONTROLLER, FIXTURE, WORKFLOW, GENERATED, GENERATED_EXPECTED, MENU, MENU_SOURCE):
         require(git(control, "ls-tree", "HEAD", name).split()[0] == "100644"
                 and git_blob(ordinary_file(control / name).read_bytes()) == git(control, "rev-parse", "HEAD:" + name),
@@ -287,6 +292,13 @@ def resources(home, reports, workspace):
 
 def reserve_ok(sample):
     return all(value >= RESERVE_BYTES for value in sample.values())
+
+def require_admission_memory(sample, phase):
+    available = sample["memory"]
+    require(available >= ADMISSION_MEMORY_BYTES,
+            "Insufficient host MemAvailable for " + phase + " before launch: "
+            + str(available) + " B; require " + str(ADMISSION_MEMORY_BYTES)
+            + " B. No Editor launched for this phase.")
 
 def root_identity(root):
     st = ordinary_dir(root).stat()
@@ -627,6 +639,8 @@ def main():
         first = resources(home, report.parent, workspace)
         write_json(report / "reserve-before-editor.json", first)
         require(reserve_ok(first), "Insufficient actual memory or own scratch/report disk reserve before launch.")
+        if phase in ("generate-stock", "generate-candidate"):
+            require_admission_memory(first, phase)
         minimum = dict(first)
         samples = 1
         launcher = log.with_suffix(log.suffix + ".launcher")
@@ -688,6 +702,7 @@ def main():
         write_json(report / "reserve-before-phase.json", setup_reserve)
         require(reserve_ok(setup_reserve), "Insufficient actual host reserve before setup/phase.")
         if phase == "prepare":
+            require_admission_memory(setup_reserve, phase)
             absent(root)
             root.mkdir(mode=0o700)
             identity = {"token": token, "root": root_identity(root), "host": host, "lock": str(lock),
