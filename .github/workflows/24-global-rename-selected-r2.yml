@@ -1,0 +1,135 @@
+name: Global rename 24 focused StandIn diagnostic
+
+on:
+  push:
+    branches: [ci/24-global-rename-selected-r2-strict]
+
+permissions:
+  contents: read
+
+jobs:
+  focused-rename:
+    if: github.repository == 'IAFahim/tl.target' && github.event.created == true && github.event.deleted == false && github.event.forced == false && github.event.before == '0000000000000000000000000000000000000000' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: helper
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 1efc3afec7d6816f86556c7eb1ece07d5632b27a
+          path: target-stock
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d5dd20444e422daaaca1afb11ee7af5192ebb42c
+          path: target-fixed
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: IAFahim/tl
+          ref: aa1f748f551f60ab84e795cb447ffc32524ef304
+          path: tl
+          persist-credentials: false
+      - name: Admit first-push sources and isolated SDK root
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/ci/24-global-rename-selected-r2-strict
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git -C "$GITHUB_WORKSPACE/helper" rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C "$GITHUB_WORKSPACE/helper" show -s --format=%P HEAD)" = 1efc3afec7d6816f86556c7eb1ece07d5632b27a
+          test "$(git -C "$GITHUB_WORKSPACE/target-stock" rev-parse HEAD)" = 1efc3afec7d6816f86556c7eb1ece07d5632b27a
+          test "$(git -C "$GITHUB_WORKSPACE/target-fixed" rev-parse HEAD)" = d5dd20444e422daaaca1afb11ee7af5192ebb42c
+          test "$(git -C "$GITHUB_WORKSPACE/tl" rev-parse HEAD)" = aa1f748f551f60ab84e795cb447ffc32524ef304
+          for p in "$RUNNER_TEMP/target24-selected-sdk" "$RUNNER_TEMP/target24-selected-work" "$RUNNER_TEMP/target24-selected-proof"; do
+            test ! -e "$p"
+            test ! -L "$p"
+          done
+          python3 -I -B - <<'PY'
+          import os,pathlib,re,shutil
+          assert __debug__ and os.getuid()!=0
+          t=pathlib.Path(os.environ['RUNNER_TEMP'])
+          w=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          assert t.resolve()==t and w.resolve()==w and t.stat().st_uid==w.stat().st_uid==os.getuid()
+          assert t.stat().st_dev==w.stat().st_dev
+          assert int(re.search(r'^MemAvailable:\s+(\d+) kB$',pathlib.Path('/proc/meminfo').read_text(),re.M)[1])>=5450000
+          assert min(shutil.disk_usage(t).free,shutil.disk_usage(w).free)>=8*1024**3
+          g=[x[3:] for x in pathlib.Path('/proc/self/cgroup').read_text().splitlines() if x.startswith('0::')]
+          assert len(g)==1
+          root=pathlib.Path('/sys/fs/cgroup')
+          p=root/g[0].lstrip('/')
+          assert p.resolve()==p and p.is_dir() and p.is_relative_to(root)
+          while p.is_relative_to(root):
+              m=p/'memory.max';u=p/'memory.current'
+              if m.is_file() or u.is_file():
+                  assert m.is_file() and u.is_file()
+                  s=m.read_text().strip()
+                  if s!='max': assert int(s)-int(u.read_text())>=5450000*1024
+              if p==root: break
+              p=p.parent
+          PY
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/target24-selected-sdk
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+      - name: Fresh ordinary StandIn, stock and fixed four-case selections
+        id: qualify
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B "$GITHUB_WORKSPACE/helper/eng/scratch/global-rename-24/verify.py"
+      - name: Verify exact owned terminal receipts
+        id: seal
+        if: success() && steps.qualify.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,pathlib,stat
+          assert __debug__ and os.getuid()!=0
+          t=pathlib.Path(os.environ['RUNNER_TEMP']);w=t/'target24-selected-work';out=t/'target24-selected-proof'
+          def verify(p,dir=False):
+              s=p.lstat()
+              assert p.resolve()==p and s.st_uid==os.getuid() and (stat.S_ISDIR(s.st_mode) if dir else stat.S_ISREG(s.st_mode) and s.st_nlink==1)
+              return s
+          a=verify(w,True);b=verify(out,True);assert a.st_dev==b.st_dev
+          expected_files={'owner.json','terminal.json','stock-list.log','fixed-list.log','stock-tests.log','fixed-tests.log','common-build.log','stock-build.log','fixed-build.log'}
+          files={p.name:verify(p).st_size for p in out.iterdir()}
+          assert set(files)==expected_files and all(0<n<=32*1024**2 for n in files.values()) and sum(files.values())<=96*1024**2
+          owner=out/'owner.json';terminal=out/'terminal.json'
+          expected={'schema':1,'head':os.environ['GITHUB_SHA'],'parent':'1efc3afec7d6816f86556c7eb1ece07d5632b27a','runId':os.environ['GITHUB_RUN_ID'],'attempt':1,'workInode':a.st_ino,'outInode':b.st_ino,'device':b.st_dev,'uid':os.getuid()}
+          assert json.loads(owner.read_bytes())==expected and os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          x=json.loads(terminal.read_bytes())
+          assert x['status']=='FOCUSED_EXPECTED_RED_GREEN' and x['head']==expected['head'] and x['runId']==expected['runId'] and x['ownerSHA256']==sha(owner)
+          assert x['timing'] is False and x['native'] is False and x['fullSuite'] is False and x['clips'] is False
+          assert x['artifactLogs']=={n:sha(out/n) for n in files if n.endswith('.log')}
+          assert [(x['verdicts'][r]['passed'],x['verdicts'][r]['failed'],x['verdicts'][r]['skipped'],x['verdicts'][r]['actualExit']) for r in ('stock','fixed')]==[(2,2,0,1),(4,0,0,0)]
+          print('Verified exact owned focused receipts',len(files))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success() && steps.seal.outcome == 'success'
+        with:
+          name: target24-focused-rename-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/target24-selected-proof/owner.json
+            ${{ runner.temp }}/target24-selected-proof/terminal.json
+            ${{ runner.temp }}/target24-selected-proof/stock-list.log
+            ${{ runner.temp }}/target24-selected-proof/fixed-list.log
+            ${{ runner.temp }}/target24-selected-proof/stock-tests.log
+            ${{ runner.temp }}/target24-selected-proof/fixed-tests.log
+            ${{ runner.temp }}/target24-selected-proof/common-build.log
+            ${{ runner.temp }}/target24-selected-proof/stock-build.log
+            ${{ runner.temp }}/target24-selected-proof/fixed-build.log
+          if-no-files-found: error
+          retention-days: 3
