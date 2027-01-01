@@ -1,0 +1,160 @@
+name: Target 26 high-word rewind live dependency gate
+
+on:
+  push:
+    branches: [ci/26-highword-rewind-observed-r3]
+
+permissions:
+  contents: read
+
+jobs:
+  highword-rewind-live-dependencies:
+    if: github.repository == 'IAFahim/tl.target' && github.event.created == true && github.event.deleted == false && github.event.forced == false && github.event.before == '0000000000000000000000000000000000000000' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: helper
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ac233717d65e5faade49100205583a6e6bdc6a0c
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: IAFahim/tl
+          ref: aa1f748f551f60ab84e795cb447ffc32524ef304
+          path: tl
+          persist-credentials: false
+      - name: Admit exact first-push source and unused legacy path
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/ci/26-highword-rewind-observed-r3
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git -C "$GITHUB_WORKSPACE/helper" rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C "$GITHUB_WORKSPACE/helper" show -s --format=%P HEAD)" = ac233717d65e5faade49100205583a6e6bdc6a0c
+          test "$(git -C "$GITHUB_WORKSPACE/target" rev-parse HEAD)" = ac233717d65e5faade49100205583a6e6bdc6a0c
+          test "$(git -C "$GITHUB_WORKSPACE/tl" rev-parse HEAD)" = aa1f748f551f60ab84e795cb447ffc32524ef304
+          for p in "$RUNNER_TEMP/target26-observed-sdk" "$RUNNER_TEMP/target26-observed-work" "$RUNNER_TEMP/target26-observed-proof" /tmp/standin-publish.log; do
+            test ! -e "$p"
+            test ! -L "$p"
+          done
+          python3 -I -B - <<'PY'
+          import os,pathlib,re,shutil
+          assert __debug__ and os.getuid()!=0
+          t=pathlib.Path(os.environ['RUNNER_TEMP'])
+          w=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          assert t.resolve()==t and w.resolve()==w and t.stat().st_uid==w.stat().st_uid==os.getuid()
+          assert t.stat().st_dev==w.stat().st_dev
+          assert int(re.search(r'^MemAvailable:\s+(\d+) kB$',pathlib.Path('/proc/meminfo').read_text(),re.M)[1])>=5450000
+          assert min(shutil.disk_usage(t).free,shutil.disk_usage(w).free)>=8*1024**3
+          g=[x[3:] for x in pathlib.Path('/proc/self/cgroup').read_text().splitlines() if x.startswith('0::')]
+          assert len(g)==1
+          root=pathlib.Path('/sys/fs/cgroup')
+          p=root/g[0].lstrip('/')
+          assert p.resolve()==p and p.is_dir() and p.is_relative_to(root)
+          while p.is_relative_to(root):
+              m=p/'memory.max';u=p/'memory.current'
+              if m.is_file() or u.is_file():
+                  assert m.is_file() and u.is_file()
+                  s=m.read_text().strip()
+                  if s!='max': assert int(s)-int(u.read_text())>=5450000*1024
+              if p==root: break
+              p=p.parent
+          PY
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/target26-observed-sdk
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+      - name: Unmodified pinned clips wrapper, one high-word rewind case with passive dependency observation
+        id: qualify
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B "$GITHUB_WORKSPACE/helper/eng/scratch/highword-rewind-observed-26/verify.py"
+      - name: Verify exact owned terminal and dependency receipts
+        id: seal
+        if: always() && !cancelled() && (steps.qualify.outcome == 'success' || steps.qualify.outcome == 'failure')
+        env:
+          QUALIFY_OUTCOME: ${{ steps.qualify.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,pathlib,stat
+          assert __debug__ and os.getuid()!=0
+          t=pathlib.Path(os.environ['RUNNER_TEMP']);w=t/'target26-observed-work';out=t/'target26-observed-proof'
+          def check(p,dir=False):
+              s=p.lstat()
+              assert p.resolve()==p and s.st_uid==os.getuid() and (stat.S_ISDIR(s.st_mode) if dir else stat.S_ISREG(s.st_mode) and s.st_nlink==1)
+              return s
+          a=check(w,True);b=check(out,True);assert a.st_dev==b.st_dev
+          expected={'schema':1,'head':os.environ['GITHUB_SHA'],'parent':'ac233717d65e5faade49100205583a6e6bdc6a0c','runId':os.environ['GITHUB_RUN_ID'],'attempt':1,'workInode':a.st_ino,'outInode':b.st_ino,'device':b.st_dev,'uid':os.getuid()}
+          owner=out/'owner.json';terminal=out/'terminal.json';dep_path=out/'wrapper-dependency-observation.json'
+          files={p.name:check(p).st_size for p in out.iterdir()}
+          roles={'Unity','Driver','Runner','Tl.Gen.Unity'}
+          fixed={'owner.json','terminal.json','focused.log','hosttrace.log','legacy-publish.log','wrapper-dependency-observation.json'}
+          allowed=fixed|{'wrapper-'+r+s+'.assets.json' for r in roles for s in ('','.second')}
+          assert fixed<=set(files)<=allowed and all(0<n<=32*1024**2 for n in files.values()) and sum(files.values())<=64*1024**2
+          assert json.loads(owner.read_bytes())==expected and os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          x=json.loads(terminal.read_bytes());d=json.loads(dep_path.read_bytes())
+          assert x['head']==expected['head'] and x['runId']==expected['runId'] and x['ownerSHA256']==sha(owner) and x['previousHoldUnaffected'] is True
+          assert x['parent']==expected['parent'] and x['targetTree']=='43e299d0f456e34f1e253075eb77abd57f1c863e' and x['tl']=='aa1f748f551f60ab84e795cb447ffc32524ef304'
+          assert x['timing'] is False and x['native'] is False and x['fullSuite'] is False and x['release'] is False and x['wholePackage'] is False
+          assert x['scope']=='target26-nonperiodic-highword-rewind-one-case-live-dependencies-r3'
+          assert x['artifactFiles']=={n:sha(out/n) for n in files if n not in ('owner.json','terminal.json')}
+          assert x['artifactLogs']=={n:sha(out/n) for n in files if n.endswith('.log')}
+          assert x['dependencyObservationSHA256']==sha(dep_path) and x['dependencyDifference']==d['difference'] and x['dependencyStatus']==d['status'] and x['packages']==d['cache']
+          assert d['notQualificationAlone'] is True and d['noOriginalFileReopenAfterCleanup'] is True
+          assert set(d['assetSHA256'])<=roles and set(d['changedSecondAssetSHA256'])<=roles
+          observed={'wrapper-'+r+'.assets.json':h for r,h in d['assetSHA256'].items()}
+          observed.update({'wrapper-'+r+'.second.assets.json':h for r,h in d['changedSecondAssetSHA256'].items()})
+          assert set(files)==fixed|set(observed) and all(sha(out/n)==h for n,h in observed.items())
+          v=x['verdict'];assert (v['passed'],v['failed'],v['skipped'],v['firstCrossings'],v['secondCrossings'],v['retained'],v['changedSlots'])==(1,0,0,50,49,32,32) and v['markerVerified'] is True and v['replayed']==v['saved']+1
+          assert x['trace']['launches']==3 and x['trace']['runtime']=='10.0.16' and x['trace']['dynamicAssemblyTraceClaim'] is False
+          passgate=x['qualification'] is True
+          assert (x['status'],d['status'],os.environ['QUALIFY_OUTCOME'])==(('ONE_R3_HIGHWORD_REWIND_CASE_GREEN','EXACT_WRAPPER_CACHE18_SELECTED16','success') if passgate else ('ONE_R3_HIGHWORD_REWIND_DEPENDENCY_HOLD','WRAPPER_DEPENDENCY_HOLD','failure'))
+          if passgate:
+              g=d['difference']
+              assert d['twoPostPublishLiveCaptures'] is True and d['problem'] is None and set(d['assetSHA256'])==roles and not d['changedSecondAssetSHA256']
+              assert d['capture']['sourceSHA256']=='25ea94818ed2c48fb41e7729672b181b4cfcd9348e38e1bc942d23d7c68c0af8' and pathlib.Path(d['capture']['root'])==pathlib.Path(x['trace']['wrapperScratch'])/'tl'
+              assert (g['cacheCount'],g['selectedCount'])==(18,16) and g['graphsExact'] is True and g['selectedExact'] is True
+              assert g['cache18IdentityDigest']=='81bf906ab9c04af6d8de264399c12b620f68914c28fd59c1df4984198abfa9b4'
+              assert g['selected16IdentityDigest']=='afd22f381bbf100ac7e5b7db68c92ab32e91eaefde85bf69846a49fc1b40c54a'
+              assert g['cacheOutsideSelected']==['system.collections.immutable/5.0.0','system.runtime.compilerservices.unsafe/4.5.3']
+              assert not any(g[n] for n in ('missingCache','additionalCache','changedCacheFields','selectedWithoutCache','assetMetadataMismatch','sidecarMismatch','conflictingSelectedLogical'))
+          else:assert x['qualification'] is False
+          print('Verified owned selected-case receipts with dependency status '+d['status']+'; earlier HOLD unchanged.')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && !cancelled() && steps.seal.outcome == 'success'
+        with:
+          name: target26-highword-rewind-observed-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/target26-observed-proof/owner.json
+            ${{ runner.temp }}/target26-observed-proof/terminal.json
+            ${{ runner.temp }}/target26-observed-proof/focused.log
+            ${{ runner.temp }}/target26-observed-proof/hosttrace.log
+            ${{ runner.temp }}/target26-observed-proof/legacy-publish.log
+            ${{ runner.temp }}/target26-observed-proof/wrapper-dependency-observation.json
+            ${{ runner.temp }}/target26-observed-proof/wrapper-Unity.assets.json
+            ${{ runner.temp }}/target26-observed-proof/wrapper-Unity.second.assets.json
+            ${{ runner.temp }}/target26-observed-proof/wrapper-Driver.assets.json
+            ${{ runner.temp }}/target26-observed-proof/wrapper-Driver.second.assets.json
+            ${{ runner.temp }}/target26-observed-proof/wrapper-Runner.assets.json
+            ${{ runner.temp }}/target26-observed-proof/wrapper-Runner.second.assets.json
+            ${{ runner.temp }}/target26-observed-proof/wrapper-Tl.Gen.Unity.assets.json
+            ${{ runner.temp }}/target26-observed-proof/wrapper-Tl.Gen.Unity.second.assets.json
+          if-no-files-found: error
+          retention-days: 3
