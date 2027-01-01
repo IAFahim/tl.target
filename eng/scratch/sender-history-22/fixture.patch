@@ -1,0 +1,177 @@
+diff --git a/Tl.Target.Clips.Tests/MoveToTests.cs b/Tl.Target.Clips.Tests/MoveToTests.cs
+index 6ef7b7634b2ee6732eab3b548b388d95a9b606b6..a641b74ebcb4336afc0a5cf25771dd7f13dafb11 100644
+--- a/Tl.Target.Clips.Tests/MoveToTests.cs
++++ b/Tl.Target.Clips.Tests/MoveToTests.cs
+@@ -935,6 +935,172 @@
+             Assert.AreEqual(pet, manager.GetComponentData<Targets>(lost).Custom);
+         }
+ 
++        [TestCase(31)]
++        [TestCase(32)]
++        public unsafe void SetTargetSenderHistoryCountsUnresolvedVisits(int misses)
++        {
++            Assert.AreEqual(32, SetTargetRun.Most);
++            var write = new SetTargetClip
++            {
++                On = TargetRole.Target,
++                To = new Choice { Route = TargetRole.Source },
++                Role = StoredRole.Custom
++            };
++            var unresolved = write;
++            unresolved.On = TargetRole.Owner;
++            Play(Timeline("a-old", 4, true, Track(1, 2, write)),
++                Timeline("b-empty", 2, true, Track(1, 2, unresolved)));
++
++            var before = Thing(1f);
++            var applied = Thing(2f);
++            var receiver = Thing(3f);
++            manager.SetComponentData(receiver, new Targets { Custom = before });
++            var actor = Mover(1, receiver);
++            manager.SetComponentData(actor, new Targets { Target = receiver, Source = applied });
++
++            void Slot(ushort id, int tick, bool reverse, bool paused, int live)
++            {
++                var slots = stackalloc global::Tl.Playback[8];
++                var length = manager.GetBuffer<Tl.Unity.Playback>(actor, true).Length;
++                Assert.LessOrEqual(length, 8);
++                var count = TimelineTicks.Read(manager, actor, slots, 8);
++                Assert.AreEqual(length, count);
++                var actualLive = 0;
++                var found = -1;
++                for (var i = 0; i < count; i++)
++                {
++                    if (!global::Tl.PlaybackRules.IsLive(in slots[i])) continue;
++                    actualLive++;
++                    if (slots[i].Timeline != id) continue;
++                    Assert.AreEqual(-1, found);
++                    found = i;
++                }
++                Assert.AreEqual(live, actualLive);
++                Assert.GreaterOrEqual(found, 0);
++                Assert.AreEqual(tick, (int)slots[found].Tick);
++                Assert.AreEqual(0, (int)slots[found].Channel);
++                Assert.AreEqual(reverse, (slots[found].Flags & global::Tl.PlaybackFlags.Reverse) != 0);
++                Assert.AreEqual(paused, (slots[found].Flags & global::Tl.PlaybackFlags.Paused) != 0);
++                Assert.AreEqual(0, (int)slots[found].Rate);
++                Assert.AreEqual(0, (int)manager.GetComponentData<TimelinePlaying>(actor).Copies);
++                if (manager.HasBuffer<PlaybackCrossing>(actor))
++                    Assert.AreEqual(0, manager.GetBuffer<PlaybackCrossing>(actor, true).Length);
++            }
++
++            Run(1);
++            Slot(1, 0, false, false, 1);
++            Assert.AreEqual(before, manager.GetComponentData<Targets>(receiver).Custom);
++            if (manager.HasBuffer<SetTargetRun>(actor))
++                Assert.AreEqual(0, manager.GetBuffer<SetTargetRun>(actor, true).Length);
++            if (manager.HasBuffer<SetTargetChange>(receiver))
++                Assert.AreEqual(0, manager.GetBuffer<SetTargetChange>(receiver, true).Length);
++            Run(1);
++            Slot(1, 1, false, false, 1);
++            uint oldKey;
++            {
++                var initial = manager.GetBuffer<SetTargetRun>(actor, true);
++                Assert.AreEqual(1, initial.Length);
++                Assert.AreEqual(receiver, initial[0].On);
++                oldKey = initial[0].Clip;
++            }
++            uint emptyKey = 0;
++
++            void Sender(int nullVisits, bool oldRetained)
++            {
++                var runs = manager.GetBuffer<SetTargetRun>(actor, true);
++                var offset = oldRetained ? 1 : 0;
++                Assert.AreEqual(offset + nullVisits, runs.Length);
++                if (oldRetained)
++                {
++                    Assert.AreEqual(receiver, runs[0].On);
++                    Assert.AreEqual(oldKey, runs[0].Clip);
++                }
++                for (var i = offset; i < runs.Length; i++)
++                {
++                    Assert.AreEqual(Entity.Null, runs[i].On, "unresolved visit still occupies a sender row");
++                    Assert.AreEqual(emptyKey, runs[i].Clip);
++                }
++            }
++
++            void Receiver(bool hasWrite)
++            {
++                Assert.AreEqual(hasWrite ? applied : before, manager.GetComponentData<Targets>(receiver).Custom);
++                var changes = manager.GetBuffer<SetTargetChange>(receiver, true);
++                Assert.AreEqual(hasWrite ? 1 : 0, changes.Length);
++                if (hasWrite)
++                {
++                    Assert.AreEqual(actor, changes[0].By);
++                    Assert.AreEqual(before, changes[0].Before);
++                    Assert.AreEqual(oldKey, changes[0].Clip);
++                    Assert.AreEqual(StoredRole.Custom, changes[0].Role);
++                }
++                foreach (var other in new[] { actor, applied, before })
++                    Assert.AreEqual(0, manager.GetBuffer<SetTargetChange>(other, true).Length);
++            }
++
++            Sender(0, true);
++            Receiver(true);
++            Run(1);
++            Slot(1, 2, false, false, 1);
++            Sender(0, true);
++            Receiver(true);
++            Ask(actor, TimelineRequest.Pause(0, 1));
++            Run(1);
++            Slot(1, 2, false, true, 1);
++            Sender(0, true);
++            Receiver(true);
++            Ask(actor, TimelineRequest.Start(0, 2, 0));
++            Run(1);
++            Slot(1, 2, false, true, 2);
++            Slot(2, 0, false, false, 2);
++            Sender(0, true);
++            Receiver(true);
++            for (var visit = 1; visit <= misses; visit++)
++            {
++                Assert.AreEqual(Entity.Null, manager.GetComponentData<Targets>(actor).Owner);
++                Assert.AreEqual(receiver, manager.GetComponentData<Targets>(actor).Target);
++                Run(1);
++                Slot(1, 2, false, true, 2);
++                Slot(2, 1, false, false, 2);
++                if (visit == 1)
++                {
++                    var runs = manager.GetBuffer<SetTargetRun>(actor, true);
++                    Assert.AreEqual(2, runs.Length);
++                    emptyKey = runs[1].Clip;
++                    Assert.AreNotEqual(oldKey, emptyKey, "different authored commands; not a key-alias test");
++                }
++                Sender(visit, visit < SetTargetRun.Most);
++                Receiver(true);
++                Run(1);
++                Slot(1, 2, false, true, 2);
++                Slot(2, 0, false, false, 2);
++                Sender(visit, visit < SetTargetRun.Most);
++                Receiver(true);
++            }
++
++            Ask(actor, TimelineRequest.Pause(0, 2));
++            Run(1);
++            Slot(1, 2, false, true, 2);
++            Slot(2, 0, false, true, 2);
++            var retained = misses < SetTargetRun.Most;
++            Sender(misses, retained);
++            Receiver(true);
++            Assert.AreEqual(SetTargetRun.Most, manager.GetBuffer<SetTargetRun>(actor, true).Length);
++            Ask(actor, TimelineRequest.Reverse(0, 1, true));
++            Ask(actor, TimelineRequest.Resume(0, 1));
++            Run(1);
++            Slot(1, 2, true, false, 2);
++            Slot(2, 0, false, true, 2);
++            Sender(misses, retained);
++            Receiver(true);
++
++            Run(1);
++            Slot(1, 1, true, false, 2);
++            Slot(2, 0, false, true, 2);
++            Sender(misses, false);
++            Receiver(!retained);
++        }
++
+         static readonly global::Unity.Entities.Hash128 Whole = new global::Unity.Entities.Hash128(1u, 2u, 3u, 4u);
+ 
+         Entity Player(Entity target, params Route[] picks)

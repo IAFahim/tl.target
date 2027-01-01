@@ -1,0 +1,172 @@
+name: Sender history 22 diagnostic
+
+on:
+  push:
+    branches: [ci/22-sender-unresolved-cap-1efc]
+
+permissions:
+  contents: read
+
+jobs:
+  sender-history:
+    if: github.repository == 'IAFahim/tl.target' && github.event.created == true && github.event.deleted == false && github.event.forced == false && github.event.before == '0000000000000000000000000000000000000000' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: helper
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 1efc3afec7d6816f86556c7eb1ece07d5632b27a
+          path: source-target
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: IAFahim/tl
+          ref: aa1f748f551f60ab84e795cb447ffc32524ef304
+          path: source-tl
+          persist-credentials: false
+      - name: Admit exact source and fresh host
+        shell: bash
+        run: |
+          set -euo pipefail
+          helper="$GITHUB_WORKSPACE/helper"
+          target="$GITHUB_WORKSPACE/source-target"
+          tl="$GITHUB_WORKSPACE/source-tl"
+          base=1efc3afec7d6816f86556c7eb1ece07d5632b27a
+          tbase=aa1f748f551f60ab84e795cb447ffc32524ef304
+          fixture=Tl.Target.Clips.Tests/MoveToTests.cs
+          patch=eng/scratch/sender-history-22/fixture.patch
+          test "$GITHUB_REF" = refs/heads/ci/22-sender-unresolved-cap-1efc
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git -C "$helper" rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C "$helper" show -s --format=%P HEAD)" = "$base"
+          test "$(git -C "$helper" diff-tree --no-commit-id --name-status -r "$base" HEAD)" = "$(printf '%s\n' $'A\t.github/workflows/22-sender-unresolved-cap-1efc.yml' $'A\teng/scratch/sender-history-22/fixture.patch')"
+          test "$(git -C "$target" rev-parse HEAD)" = "$base"
+          test "$(git -C "$target" rev-parse 'HEAD^{tree}')" = 206a81d22545db99f89c5e3857cea0c5e5ef84c2
+          test "$(git -C "$tl" rev-parse HEAD)" = "$tbase"
+          test "$(git -C "$tl" rev-parse 'HEAD^{tree}')" = 6eb0c30c7729a709af2684b3db595b8671fe680b
+          for root in "$helper" "$target" "$tl"; do
+            test -z "$(git -C "$root" status --porcelain --untracked-files=all)"
+            test -z "$(git -C "$root" clean -ndx)"
+            if git -C "$root" symbolic-ref -q HEAD; then exit 1; fi
+          done
+          test "$(git -C "$target" hash-object Checks~/clips.sh)" = be690171b23b0f94e901770ec5e1664fade97cc9
+          test "$(git -C "$target" hash-object "$fixture")" = 6ef7b7634b2ee6732eab3b548b388d95a9b606b6
+          test "$(git -C "$tl" hash-object eng/unity/standin/src/publish.sh)" = 96bee1ba9feb9c174e43449712afdd6fd99e1e1b
+          test "$(git -C "$helper" hash-object "$patch")" = e33ecca333a494a7c1ed4aeb2e53119117c99c68
+          printf '%s  %s\n' c51e8e766fc53916e6df08ffcdd5837f1708348e934026dd44f6f4171a97c26e "$helper/$patch" | sha256sum -c -
+          git -C "$target" apply --check --index --whitespace=error-all "$helper/$patch"
+          git -C "$target" apply --index --whitespace=error-all "$helper/$patch"
+          test "$(git -C "$target" write-tree)" = 365b57ec47e033428c1f192fe572a8e19fe4f939
+          test "$(git -C "$target" hash-object "$fixture")" = a641b74ebcb4336afc0a5cf25771dd7f13dafb11
+          printf '%s  %s\n' 1dd7d68dc1b5389c24c15739b84d0700bea702e528b11695a1e08137e4145446 "$target/$fixture" | sha256sum -c -
+          test "$(git -C "$target" status --porcelain --untracked-files=all)" = "M  $fixture"
+          test ! -e "$RUNNER_TEMP/target22-sdk-$GITHUB_RUN_ID"
+          test ! -L "$RUNNER_TEMP/target22-sdk-$GITHUB_RUN_ID"
+          test ! -e "$RUNNER_TEMP/target22-evidence-$GITHUB_RUN_ID"
+          test ! -L "$RUNNER_TEMP/target22-evidence-$GITHUB_RUN_ID"
+          test ! -e /tmp/standin-publish.log
+          test ! -L /tmp/standin-publish.log
+          printf 'SOURCE target=%s testTree=%s tl=%s\n' "$base" "$(git -C "$target" write-tree)" "$tbase"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/target22-sdk-${{ github.run_id }}
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+      - name: Run exactly the two ordinary sender-history cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$GITHUB_WORKSPACE/source-target"
+          tl="$GITHUB_WORKSPACE/source-tl"
+          evidence="$RUNNER_TEMP/target22-evidence-$GITHUB_RUN_ID"
+          sdk="$RUNNER_TEMP/target22-sdk-$GITHUB_RUN_ID"
+          fixture=Tl.Target.Clips.Tests/MoveToTests.cs
+          test -d "$sdk"
+          test ! -L "$sdk"
+          test "$(realpath "$sdk")" = "$sdk"
+          test "$(realpath "$(command -v dotnet)")" = "$sdk/dotnet"
+          test "$(realpath "$DOTNET_ROOT")" = "$sdk"
+          mkdir -m 700 "$evidence"
+          mkdir -m 700 "$evidence/tmp" "$evidence/nuget" "$evidence/cli"
+          export TMPDIR="$evidence/tmp"
+          export NUGET_PACKAGES="$evidence/nuget"
+          export DOTNET_CLI_HOME="$evidence/cli"
+          for name in STANDIN_LOCKED STANDIN_EXTRA STANDIN_TARGETS STANDIN_ALL STANDIN_ROOT STANDIN_ASSETS STANDIN_JOBS STANDIN_TIMEOUT STANDIN_LEAKS; do
+            if [[ -v "$name" ]]; then printf 'Inherited StandIn override: %s\n' "$name"; exit 1; fi
+          done
+          cd "$target"
+          test "$(dotnet --version)" = 10.0.405
+          test "$(dotnet --list-sdks)" = "10.0.405 [$sdk/sdk]"
+          test "$(dotnet --list-runtimes | grep '^Microsoft.NETCore.App ')" = "Microsoft.NETCore.App 10.0.16 [$sdk/shared/Microsoft.NETCore.App]"
+          dotnet --info | tee "$evidence/sdk.log"
+          test "$(git write-tree)" = 365b57ec47e033428c1f192fe572a8e19fe4f939
+          test "$(git status --porcelain --untracked-files=all)" = "M  $fixture"
+          test -z "$(git clean -ndx)"
+          test -z "$(git -C "$tl" status --porcelain --untracked-files=all)"
+          test -z "$(git -C "$tl" clean -ndx)"
+          test ! -e /tmp/standin-publish.log
+          test ! -L /tmp/standin-publish.log
+          selector='/^Tl\.Targeting\.Clips\.Tests\.MoveToTests\.SetTargetSenderHistoryCountsUnresolvedVisits\((31|32)\)$/'
+          set +e
+          bash Checks~/clips.sh "$tl" "$selector" -v 2>&1 | tee "$evidence/clips.log"
+          codes=("${PIPESTATUS[@]}")
+          set -e
+          printf 'WRAPPER_EXIT=%s LOG_EXIT=%s\n' "${codes[0]}" "${codes[1]}"
+          sha256sum "$evidence/clips.log" "$evidence/sdk.log"
+          test "$(git rev-parse HEAD)" = 1efc3afec7d6816f86556c7eb1ece07d5632b27a
+          test "$(git write-tree)" = 365b57ec47e033428c1f192fe572a8e19fe4f939
+          test "$(git status --porcelain --untracked-files=all)" = "M  $fixture"
+          test -z "$(git clean -ndx)"
+          test "$(git -C "$tl" rev-parse HEAD)" = aa1f748f551f60ab84e795cb447ffc32524ef304
+          test -z "$(git -C "$tl" status --porcelain --untracked-files=all)"
+          test -z "$(git -C "$tl" clean -ndx)"
+          python3 -I -B - "$evidence/clips.log" "${codes[0]}" "${codes[1]}" <<'PY'
+          from collections import Counter
+          from pathlib import Path
+          import re
+          import sys
+
+          def hold(reason):
+              raise SystemExit("HOLD " + reason)
+
+          if sys.argv[2:] != ["0", "0"]:
+              hold("official wrapper or logging exit nonzero")
+          lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+          lines = [line for line in lines if line.strip()]
+          if lines.count("published") != 1:
+              hold("missing/duplicate fresh StandIn publication")
+          builds = [re.fullmatch(r"built 9 assemblies in [0-9]+(?:\.[0-9]+)? s: (.+)", line) for line in lines if line.startswith("built ")]
+          assemblies = {"Tl.Core", "Tl.Unity", "Tl.Target", "Tl.Target.Entities", "Tl.Target.Clips", "Unity.Transforms", "Tl.Target.Clips.Entities", "Tl.Unity.Bake", "Tl.Target.Clips.Tests"}
+          if len(builds) != 1 or builds[0] is None:
+              hold("missing/duplicate fresh build")
+          actual = builds[0].group(1).split(", ")
+          if len(actual) != 9 or set(actual) != assemblies:
+              hold("unexpected generated assembly census")
+          prefix = "Tl.Targeting.Clips.Tests.MoveToTests."
+          method = prefix + "SetTargetSenderHistoryCountsUnresolvedVisits"
+          rows = [re.fullmatch(r"(pass|FAIL|skip)  (.+)  [0-9]+ ms", line) for line in lines if line.startswith(("pass  ", "FAIL  ", "skip  "))]
+          if any(row is None for row in rows):
+              hold("malformed result row")
+          expected = Counter({("pass", method + "(31)"): 1, ("pass", method + "(32)"): 1})
+          if Counter((row.group(1), row.group(2)) for row in rows) != expected:
+              hold("wrong or duplicate executed identity/outcome")
+          group = [line for line in lines if line.startswith("  " + prefix[:-1] + ":")]
+          if len(group) != 1 or not re.fullmatch(r"  " + re.escape(prefix[:-1]) + r": 2 passed, 0 failed, [0-9]+(?:\.[0-9]+)? s", group[0]):
+              hold("wrong fixture group census")
+          terminal = [line for line in lines if line.startswith(("PASS:", "FAIL:"))]
+          if len(terminal) != 1 or terminal[0] != lines[-1] or not re.fullmatch(r"PASS: 2 passed, 0 failed, 0 skipped of 2 in [0-9]+(?:\.[0-9]+)? s", terminal[0]):
+              hold("wrong or incomplete terminal census")
+          if any(line.startswith(("FAILED:", "running only what compiled:", "leak:", "note OneTimeTearDown:", "  failed:")) for line in lines):
+              hold("partial build or runner error")
+          print("SENDER_HISTORY_CHARACTERIZATION expected-green 2/2; no product, native or timing qualification")
+          PY
