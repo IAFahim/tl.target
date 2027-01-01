@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "scope": "target26-nonperiodic-highword-rewind-one-case",
+  "target": {
+    "commit": "ac233717d65e5faade49100205583a6e6bdc6a0c",
+    "tree": "e6c3b912ec91cfa68ed84acce49a8ed0bb30d9d2",
+    "testTree": "43e299d0f456e34f1e253075eb77abd57f1c863e",
+    "leaves": 143,
+    "fixture": "Tl.Target.Clips.Tests/MoveToTests.cs",
+    "baseGit": "4d3b23568a7b088e4c53957f2ed6eb33497e7901",
+    "baseSHA": "f448955bd5fbffd5aa9f0e6827b8b05237eb8e736e2e4666e0f30c7232fcace6",
+    "newGit": "6faf954746d14b4d6187371fa6add476b435234a",
+    "newSHA": "837d78c7fcf8420b5652dd43aadc262039e8a7c7d4d4156fc7d72bb5ead8f913",
+    "newBytes": 89873,
+    "patchGit": "9cb5637d2826b77096e585d558b433afb1420e7c",
+    "patchSHA": "a97507befb73b16e1fa82241b2f35ac8eeb0c89607c3d8444edf53735e9fd9af",
+    "patchBytes": 11313
+  },
+  "tl": {
+    "commit": "aa1f748f551f60ab84e795cb447ffc32524ef304",
+    "tree": "6eb0c30c7729a709af2684b3db595b8671fe680b",
+    "selected": 1385,
+    "selectedBytes": 7751559,
+    "nugetConfig": "4d736c19ec5ff475609182bf1152633c566d1458",
+    "publish": "96bee1ba9feb9c174e43449712afdd6fd99e1e1b",
+    "run": "8f865b5a3668451450be26aa61bc6607b8385aa4",
+    "build": "4fc8ec1770a1da09eb603b1082e70a384c6fe8ef",
+    "clipsBuild": "be690171b23b0f94e901770ec5e1664fade97cc9"
+  },
+  "sdk": "10.0.405",
+  "runtime": "10.0.16",
+  "packages": {
+    "microsoft.codeanalysis.analyzers/3.11.0": {
+      "archiveSHA256": "850da5e84e8f3b89bb8be66c7c5944c7ef7752c2cfa38218df00e4346d75fd2c",
+      "archiveSHA512": "tP9SLzLK72XCExlh8KXfrKbU6ycmZL3ExGl/a3Ml7LNy2Uaam7gFjjUmdzyTYkMXTyckCHHpzx7bD6BMumh8Bg==",
+      "contentHash": "v/EW3UE8/lbEYHoC2Qq7AR/DnmvpgdtAMndfQNmpuIMx/Mto8L5JnuCfdBYtgvalQOtfNCnxFejxuRrryvUTsg=="
+    },
+    "microsoft.codeanalysis.analyzers/3.3.3": {
+      "archiveSHA256": "a64662820c0bc3c93e095497293cec546b13f8ae3d2f15d44b7547e4f365a426",
+      "archiveSHA512": "DUiW24r/nXMcWxyPc6SzdGDD8ICA++rA7PFpq/W9/5yamUd49FOBa4iOk52dDWFSRckaLkujH4XS6o3iInZxBA==",
+      "contentHash": "j/rOZtLMVJjrfLRlAMckJLPW/1rze9MT1yfWqSIbUPGRu1m1P0fuo9PmqapwsmePfGB5PJrudQLvmUOAMF0DqQ=="
+    },
+    "microsoft.codeanalysis.common/4.3.1": {
+      "archiveSHA256": "2295d7f84867f0fd6446001ae05c2bbf0dadb793812090a9a4dbdd323b37f965",
+      "archiveSHA512": "0IA0sXxIeu6Wdv1RaGDF1XwWbJ6K5mvzXnwFZB95s1zRnRNuEwwfIJ2pc0va/cSEwNhytg75+81b5/qQ5iIiFg==",
+      "contentHash": "wexpJffSEEwptwe6UTMxRDZCCtz+XubI4Qewl4JECnNhcQrtb0anhSUEV9Nz7WkoNfWkx1fptR8xh1egoxYrqw=="
+    },
+    "microsoft.codeanalysis.common/5.0.0": {
+      "archiveSHA256": "83800bbc148dc8712649bd65e5316d596ef31248919a1a8bc785d666ef6caf65",
+      "archiveSHA512": "uK5yslTJQ2UznzYlttFuDCa/6KruN1aQW/ZNFFHvK+yyA6q7vZ5o0BSPvLj+Com1/R7wGJ07c2O0lPcbDrmQdw==",
+      "contentHash": "ZXRAdvH6GiDeHRyd3q/km8Z44RoM6FBWHd+gen/la81mVnAdHTEsEkO5J0TCNXBymAcx5UYKt5TvgKBhaLJEow=="
+    },
+    "microsoft.codeanalysis.csharp/4.3.1": {
+      "archiveSHA256": "cf2daf86b504f2b9974814b4b4b1219f250f57d76112e32c5c34a8308503fc55",
+      "archiveSHA512": "UFsNTR7Lrw36h0p4m64lGtd5k2x1CuwcIhCd71UQrgKSPZUJjdTWjFH2bi5KdspEFGKu2cc58621x+kFk59y+A==",
+      "contentHash": "5C9VHvahL98tumlyaT/loB5rW+K/6q0UU7uLyT1Dv15YjZraRkqML9u2t2e8GaO7XqEOtBVqK/SlxXOPqwzxog=="
+    },
+    "microsoft.codeanalysis.csharp/5.0.0": {
+      "archiveSHA256": "72d042910185a47ff14f9ad1137c626eef58c4f0f5d3c46e0b86b8676e64a06f",
+      "archiveSHA512": "wwT/CJOQyQ72Ldouy7gjS/3Vi92hbAAoU3Y0e/6mb39+Vp7aXr3PxuBD73U2QrK1zzgTyv3QhvJPrQX0EiWS8Q==",
+      "contentHash": "5DSyJ9bk+ATuDy7fp2Zt0mJStDVKbBoiz1DyfAwSa+k4H4IwykAUcV3URelw5b8/iVbfSaOwkwmPUZH6opZKCw=="
+    },
+    "microsoft.netcore.platforms/1.1.0": {
+      "archiveSHA256": "15e338d24b5c39b4099389cc612841eb51ff13c07bb4829f97d39b27420e7023",
+      "archiveSHA512": "a/iSwnRZb+LHFk49hQOyThh/ZNC3vsbZsF65XwQIb863qF6msmhdQtxGXFL28Ob2NsCz/drEj28BJd/YPpLRBg==",
+      "contentHash": "kz0PEW2lhqygehI/d6XsPCQzD7ff7gUJaVGPVETX611eadGsA3A877GdSlU0LRVMCTH/+P3o2iDTak+S08V2+A=="
+    },
+    "netstandard.library/2.0.3": {
+      "archiveSHA256": "3eb87644f79bcffb3c0331dbdac3c7837265f2cdf58a7bfd93e431776f77c9ba",
+      "archiveSHA512": "548M6mnBSJWxsIlkQHfbzoYxpiYFXZZSL00p4GHYv8PkiqFBnnT68mW5mGEsA/ch9fDO9GkPgkFQpWiXZN7mAQ==",
+      "contentHash": "st47PosZSHrjECdjeIzZQbzivYBJFv6P2nv4cj2ypdI204DO+vZ7l5raGMiX4eXMJ53RfOIg+/s4DHVZ54Nu2A=="
+    },
+    "system.buffers/4.5.1": {
+      "archiveSHA256": "c30b3dd2c7e2f4cee4b823d692fd42118309b42ab1f5007f923d329a5b0d6b12",
+      "archiveSHA512": "gNphWOVbm89+C15jebnPRaYykU8De1PFv1YJV24814IfeGGVa3PXRHDS0MLlbdI1pe9Mpv/n4ZK4INwtAjqv8g==",
+      "contentHash": "Rw7ijyl1qqRS0YQD/WycNst8hUUMgrMH4FCn1nNm27M4VxchZ1js3fVjQaANHO5f3sN4isvP4a+Met9Y4YomAg=="
+    },
+    "system.collections.immutable/6.0.0": {
+      "archiveSHA256": "0ca11ba45a9708811faa9f69ddecea69d9f96ff4b5613937dbf1102beb4449cb",
+      "archiveSHA512": "+ANkEuOExcWvbSj06rJUMgfS67sWxHtw9sRxvFqkufREBMR9d20pUZHyConKqJir1zojBNyvd5eRdM7S2RYBaQ==",
+      "contentHash": "l4zZJ1WU2hqpQQHXz1rvC3etVZN+2DLmQMO79FhOTZHMn8tDRr+WU287sbomD0BETlmKDn0ygUgVy9k5xkkJdA=="
+    },
+    "system.memory/4.5.4": {
+      "archiveSHA256": "dec0847f33b8823e4260672d97d657411461c00ada3107ec7bbcb32a845eeb91",
+      "archiveSHA512": "js5UkesP4zK8GQ9Az3azvu4MX5ljJQNIYb4iH9sP8C/Vnk9wILPEofKaRX92/3bEyV1G04VV5PSMejvxcth5Zg==",
+      "contentHash": "1MbJTHS1lZ4bS4FmsJjnuGJOu88ZzTT2rLvrhW7Ygic+pC0NWA+3hgAen0HRdsocuQXCkUTdFn9yHJJhsijDXw=="
+    },
+    "system.numerics.vectors/4.4.0": {
+      "archiveSHA256": "6ae5d02b67e52ff2699c1feb11c01c526e2f60c09830432258e0809486aabb65",
+      "archiveSHA512": "gdRrUJs1RrjW3JB5p82hYjA67xoeFLvh0SdSIWjTiN8qExlbFt/RtXwVYNc5BukJ/f9OKzQQS6gakzbJeHTqHg==",
+      "contentHash": "UiLzLW+Lw6HLed1Hcg+8jSRttrbuXv7DANVj0DkL9g6EnnzbL75EB7EWsw5uRbhxd/4YdG8li5XizGWepmG3PQ=="
+    },
+    "system.reflection.metadata/5.0.0": {
+      "archiveSHA256": "5a8f8c8aa85c3fd750e8db851ab413c3a8696c9391170a7e4c1353ab6ca11a9f",
+      "archiveSHA512": "O3Tj5JHu6HqEEPW5ouVWIz2ZGSZ/agVNp6TJw0tpFrB8d+qe+MzrW3wzYec5TlAsw8mgkkfGoGu1hQnoJVTlJw==",
+      "contentHash": "5NecZgXktdGg34rh1OenY1rFNDCI8xSjFr+Z4OU4cU06AQHUdRnIIEeWENu3Wl4YowbzkymAIMvi3WyK9U53pQ=="
+    },
+    "system.runtime.compilerservices.unsafe/6.0.0": {
+      "archiveSHA256": "6c41b53e70e9eee298cff3a02ce5acdd15b04125589be0273f0566026720a762",
+      "archiveSHA512": "1AVzAb5OxJNvJLnOADtexNmWgattm2XVOT3TjQTN7Dd4SqoSwai1CsN2fth42uQldJSQdz/sAec0+TzxBFgisw==",
+      "contentHash": "/iUeP3tq1S0XdNNoMz5C9twLSrM/TH+qElHkXWaPvuNOt+99G75NrV0OS2EqHx5wMN7popYjpc8oTjC1y16DLg=="
+    },
+    "system.text.encoding.codepages/6.0.0": {
+      "archiveSHA256": "9c673603a5d89f0a8672af2b7e04d18c6afebe8212c4d7bfefa9362b7e9ca23e",
+      "archiveSHA512": "7Ic6lexRfeLFpTZK2jCXTd1eD6/vKtJRdgmhkAtQWdNXV1Nv0HOAUAH6aNW1aj1GRwEKlsnrIzsdFyo7RfvkqQ==",
+      "contentHash": "ZFCILZuOvtKPauZ/j/swhvw68ZRi9ATCfvGbk1QfydmcXBkIWecWKn/250UH7rahZ5OoDBaiAudJtPvLwzw85A=="
+    },
+    "system.threading.tasks.extensions/4.5.4": {
+      "archiveSHA256": "a304a963cc0796c5179f9c6b7d8022bbce3b2fa7c029eb6196f631f7b462d678",
+      "archiveSHA512": "aAUghud9PHGYc3o9oWPWd0C3xE+TJQw5ZZs78htlR6mr9ky/QEgfXHjyQ2GvOq9H1S0YizcVVKCSin92ZcH8FA==",
+      "contentHash": "zteT+G8xuGu6mS+mzDzYXbzS7rd3K6Fjb9RiZlYlJPam2/hU7JCBZBVEcywNuR+oZ1ncTvc/cq0faRr3P01OVg=="
+    }
+  },
+  "packageDigest": "afd22f381bbf100ac7e5b7db68c92ab32e91eaefde85bf69846a49fc1b40c54a",
+  "name": "Tl.Targeting.Clips.Tests.MoveToTests.RatedSetTargetNonperiodicVisitsDetectHighWordLoss(True)",
+  "selector": "/^Tl\\.Targeting\\.Clips\\.Tests\\.MoveToTests\\.RatedSetTargetNonperiodicVisitsDetectHighWordLoss\\(True\\)$/",
+  "assemblies": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Target",
+    "Tl.Target.Entities",
+    "Tl.Target.Clips",
+    "Unity.Transforms",
+    "Tl.Target.Clips.Entities",
+    "Tl.Unity.Bake",
+    "Tl.Target.Clips.Tests"
+  ],
+  "firstSlots": "2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,0,1,2,0,1,2,0,1,2,0,1,0,1,0,1"
+}

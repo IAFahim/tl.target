@@ -1,0 +1,203 @@
+diff --git a/Tl.Target.Clips.Tests/MoveToTests.cs b/Tl.Target.Clips.Tests/MoveToTests.cs
+index 4d3b23568a7b..6faf954746d1 100644
+--- a/Tl.Target.Clips.Tests/MoveToTests.cs
++++ b/Tl.Target.Clips.Tests/MoveToTests.cs
+@@ -1648,6 +1648,198 @@
+             RatedHistory(actor, 0, before);
+         }
+ 
++        [TestCase(false)]
++        [TestCase(true)]
++        public unsafe void RatedSetTargetNonperiodicVisitsDetectHighWordLoss(bool high)
++        {
++            var roles = new[] { TargetRole.Source, TargetRole.Target, TargetRole.Owner, TargetRole.None };
++            Play(roles.Select((role, i) => Timeline("rated-word-" + i, 1, true, Track(0, 1,
++                new SetTargetClip { To = new Choice { Route = role }, Role = StoredRole.Custom }))).ToArray());
++            var before = Thing(1f);
++            var source = Thing(2f);
++            var target = Thing(3f);
++            var owner = Thing(4f);
++            var actor = Mover(1, Entity.Null);
++            manager.SetComponentData(actor, new Targets { Source = source, Target = target, Owner = owner, Custom = before });
++            for (ushort id = 2; id <= 4; id++)
++                Ask(actor, TimelineRequest.Start(0, id, 0));
++            Run(1);
++
++            var slots = stackalloc global::Tl.Playback[4];
++            Assert.AreEqual(4, TimelineTicks.Read(manager, actor, slots, 4));
++            var ids = new ushort[4];
++            var keys = new uint[4];
++            var values = new Entity[4];
++            var routeValues = new[] { source, target, owner, Entity.Null };
++            var runs = manager.GetBuffer<SetTargetRun>(actor, true);
++            var changes = manager.GetBuffer<SetTargetChange>(actor, true);
++            Assert.AreEqual(4, runs.Length);
++            Assert.AreEqual(4, changes.Length);
++            for (var s = 0; s < 4; s++)
++            {
++                ids[s] = slots[s].Timeline;
++                Assert.GreaterOrEqual((int)ids[s], 1);
++                Assert.LessOrEqual((int)ids[s], 4);
++                Assert.AreEqual(0, (int)slots[s].Tick);
++                Assert.IsFalse((slots[s].Flags & global::Tl.PlaybackFlags.Reverse) != 0);
++                Assert.AreEqual(actor, runs[s].On);
++                Assert.AreEqual(actor, changes[s].By);
++                Assert.AreEqual(StoredRole.Custom, changes[s].Role);
++                Assert.AreEqual(runs[s].Clip, changes[s].Clip);
++                keys[s] = runs[s].Clip;
++                values[s] = routeValues[ids[s] - 1];
++                Assert.AreEqual(s == 0 ? before : values[s - 1], changes[s].Before);
++            }
++            Assert.AreEqual(4, ids.Distinct().Count());
++            Assert.AreEqual(4, keys.Distinct().Count());
++            Assert.AreEqual(values[3], manager.GetComponentData<Targets>(actor).Custom);
++
++            var counts = high ? new[] { 15, 15, 12, 8 } : new[] { 8, 8, 6, 4 };
++            for (var s = 0; s < 4; s++)
++                Ask(actor, TimelineRequest.SetSpeed(0, ids[s], (ushort)(counts[s] * 16)));
++            Run(1);
++            Assert.AreEqual(4, TimelineTicks.Read(manager, actor, slots, 4));
++            var crossed = manager.GetBuffer<PlaybackCrossing>(actor, true);
++            Assert.AreEqual(counts.Sum(), crossed.Length);
++            Assert.AreEqual(crossed.Length, (int)manager.GetComponentData<TimelinePlaying>(actor).Copies);
++            int at = 0;
++            for (var s = 0; s < 4; s++)
++            {
++                Assert.AreEqual(ids[s], slots[s].Timeline);
++                Assert.AreEqual(0, (int)slots[s].Tick);
++                for (var j = 0; j < counts[s]; j++)
++                {
++                    var c = crossed[at++].Value;
++                    Assert.AreEqual(ids[s], c.Timeline);
++                    Assert.AreEqual(s, (int)c.Slot);
++                    Assert.AreEqual(j, (int)c.Substep);
++                    Assert.AreEqual(0, (int)c.Tick);
++                    Assert.IsFalse((c.Flags & global::Tl.PlaybackFlags.Reverse) != 0);
++                }
++            }
++            Assert.AreEqual(crossed.Length, at);
++
++            var expected = new List<int> { 0, 1, 2, 3 };
++            for (var j = 0; j < counts.Max(); j++)
++                for (var s = 0; s < 4; s++)
++                    if (j < counts[s]) expected.Add(s);
++            var first = Math.Max(0, expected.Count - SetTargetRun.Most);
++            var length = expected.Count - first;
++            runs = manager.GetBuffer<SetTargetRun>(actor, true);
++            changes = manager.GetBuffer<SetTargetChange>(actor, true);
++            var actual = new int[runs.Length];
++            for (var i = 0; i < runs.Length; i++) actual[i] = Array.IndexOf(keys, runs[i].Clip);
++            var final = manager.GetComponentData<Targets>(actor).Custom;
++            TestContext.WriteLine($"SET_TARGET_NONPERIODIC high={high} crossings={crossed.Length} expected={length} runs={runs.Length} changes={changes.Length} expectedSlots={string.Join(",", expected.Skip(first))} actualSlots={string.Join(",", actual)} finalMatches={final == values[expected[expected.Count - 1]]}");
++            Assert.AreEqual(length, runs.Length, "SetTarget nonperiodic run history");
++            Assert.AreEqual(length, changes.Length, "SetTarget nonperiodic change history");
++            CollectionAssert.AreEqual(expected.Skip(first).ToArray(), actual, "SetTarget nonperiodic retained order");
++            for (var i = 0; i < length; i++)
++            {
++                var index = first + i;
++                Assert.AreEqual(actor, runs[i].On);
++                Assert.AreEqual(actor, changes[i].By);
++                Assert.AreEqual(StoredRole.Custom, changes[i].Role);
++                Assert.AreEqual(keys[expected[index]], changes[i].Clip);
++                Assert.AreEqual(index == 0 ? before : values[expected[index - 1]], changes[i].Before, "SetTarget nonperiodic previous value");
++            }
++            Assert.AreEqual(values[expected[expected.Count - 1]], final, "SetTarget nonperiodic visible current target");
++            if (!high) return;
++
++            var again = new[] { 9, 12, 13, 15 };
++            var next = new List<int>(expected);
++            for (var j = 0; j < again.Max(); j++)
++                for (var s = 0; s < 4; s++)
++                    if (j < again[s]) next.Add(s);
++            Assert.AreEqual(49, next.Count - expected.Count);
++            int oldFirst = expected.Count - SetTargetRun.Most;
++            int newFirst = next.Count - SetTargetRun.Most;
++            for (var i = 0; i < SetTargetRun.Most; i++)
++                Assert.AreNotEqual(expected[oldFirst + i], next[newFirst + i]);
++            Assert.AreNotEqual(values[expected[oldFirst - 1]], values[next[newFirst - 1]]);
++            Assert.AreNotEqual(values[expected[expected.Count - 1]], values[next[next.Count - 1]]);
++
++            void Retained(List<int> history)
++            {
++                global::Tl.Playback* restored = stackalloc global::Tl.Playback[5];
++                Assert.AreEqual(4, TimelineTicks.Read(manager, actor, restored, 5));
++                Assert.AreEqual(0, manager.GetComponentData<SetTargetNow>(actor).Orders.Count);
++                for (var s = 0; s < 4; s++)
++                {
++                    Assert.AreEqual(ids[s], restored[s].Timeline);
++                    Assert.AreEqual(0, (int)restored[s].Tick);
++                    Assert.IsFalse((restored[s].Flags & global::Tl.PlaybackFlags.Reverse) != 0);
++                }
++                var historyRuns = manager.GetBuffer<SetTargetRun>(actor, true);
++                var historyChanges = manager.GetBuffer<SetTargetChange>(actor, true);
++                Assert.AreEqual(SetTargetRun.Most, historyRuns.Length);
++                Assert.AreEqual(SetTargetChange.Most, historyChanges.Length);
++                int start = history.Count - SetTargetRun.Most;
++                for (var i = 0; i < SetTargetRun.Most; i++)
++                {
++                    int index = start + i;
++                    Assert.AreEqual(actor, historyRuns[i].On);
++                    Assert.AreEqual(keys[history[index]], historyRuns[i].Clip);
++                    Assert.AreEqual(actor, historyChanges[i].By);
++                    Assert.AreEqual(StoredRole.Custom, historyChanges[i].Role);
++                    Assert.AreEqual(keys[history[index]], historyChanges[i].Clip);
++                    Assert.AreEqual(values[history[index - 1]], historyChanges[i].Before);
++                }
++                Assert.AreEqual(values[history[history.Count - 1]], manager.GetComponentData<Targets>(actor).Custom);
++            }
++
++            void CrossAgain()
++            {
++                for (var s = 0; s < 4; s++)
++                    Ask(actor, TimelineRequest.SetSpeed(0, ids[s], (ushort)(again[s] * 16)));
++                Run(1);
++                var samples = manager.GetBuffer<PlaybackCrossing>(actor, true);
++                Assert.AreEqual(again.Sum(), samples.Length);
++                Assert.AreEqual(samples.Length, (int)manager.GetComponentData<TimelinePlaying>(actor).Copies);
++                int sample = 0;
++                for (var s = 0; s < 4; s++)
++                    for (var j = 0; j < again[s]; j++)
++                    {
++                        var c = samples[sample++].Value;
++                        Assert.AreEqual(ids[s], c.Timeline);
++                        Assert.AreEqual(s, (int)c.Slot);
++                        Assert.AreEqual(j, (int)c.Substep);
++                        Assert.AreEqual(0, (int)c.Tick);
++                        Assert.IsFalse((c.Flags & global::Tl.PlaybackFlags.Reverse) != 0);
++                    }
++                Assert.AreEqual(samples.Length, sample);
++                Assert.AreEqual(0, manager.GetComponentData<SetTargetNow>(actor).Orders.Count);
++            }
++
++            Assert.AreEqual(0, manager.GetComponentData<SetTargetNow>(actor).Orders.Count);
++            var rewind = TlRewindBuffer.Create(manager, 100).KeepTargets();
++            rewind.Record(manager);
++            var saved = rewind.Now;
++            Assert.AreEqual(saved, rewind.Oldest);
++            Assert.AreEqual(saved, rewind.Latest);
++            Retained(expected);
++
++            CrossAgain();
++            Retained(next);
++            var filled = rewind.Now;
++            Assert.AreEqual(saved + 1, filled);
++            Assert.AreEqual(filled, rewind.Latest);
++
++            Assert.IsTrue(rewind.GoTo(manager, saved));
++            Retained(expected);
++            Assert.IsTrue(rewind.GoTo(manager, filled));
++            Retained(next);
++            Assert.IsTrue(rewind.GoTo(manager, saved));
++            rewind.Resume(manager);
++            Assert.AreEqual(saved, rewind.Latest);
++            Retained(expected);
++            CrossAgain();
++            Assert.AreEqual(filled, rewind.Now);
++            Assert.AreEqual(filled, rewind.Latest);
++            Retained(next);
++            TestContext.WriteLine($"SET_TARGET_NONPERIODIC_REWIND crossings={again.Sum()} retained={SetTargetRun.Most} changedSlots={SetTargetRun.Most} saved={saved} replayed={rewind.Now} restoredAndReplayed=True");
++        }
++
+         static readonly global::Unity.Entities.Hash128 Whole = new global::Unity.Entities.Hash128(1u, 2u, 3u, 4u);
+ 
+         Entity Player(Entity target, params Route[] picks)
