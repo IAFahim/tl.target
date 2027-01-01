@@ -1,0 +1,133 @@
+diff --git a/Tl.Target.Tests/TlTargetsTests.cs b/Tl.Target.Tests/TlTargetsTests.cs
+index 26915e3c2a21..a5eb693a1f42 100644
+--- a/Tl.Target.Tests/TlTargetsTests.cs
++++ b/Tl.Target.Tests/TlTargetsTests.cs
+@@ -22,6 +22,128 @@
+             foreach (var created in made)
+                 if (created != null) Object.DestroyImmediate(created);
+             made.Clear();
++        }
++
++        [TestCase(false, false)]
++        [TestCase(false, true)]
++        [TestCase(true, false)]
++        [TestCase(true, true)]
++        public void RenamingAnInactiveGlobalToAnotherGlobalMovesOnlyItsOwnReservation(bool replacementFirst, bool newNameHeld)
++        {
++            ushort number = (ushort)(32040 + (replacementFirst ? 6 : 0) + (newNameHeld ? 3 : 0));
++            var formerName = TargetName.Make(number, true);
++            var nextName = TargetName.Make((ushort)(number + 1), true);
++            var otherName = TargetName.Make((ushort)(number + 2), true);
++            formerName.name = "Arena";
++            nextName.name = "Relic";
++            otherName.name = "Beacon";
++
++            try
++            {
++                var asker = Make("Asker").AddComponent<TlTargets>();
++                var former = Route.To(formerName.Step);
++                var next = Route.To(nextName.Step);
++                var other = Route.To(otherName.Step);
++
++                void Wake(TlTargets named)
++                {
++                    Assert.IsFalse(named.gameObject.activeInHierarchy);
++                    named.gameObject.SetActive(true);
++#if !UNITY_INCLUDE_TESTS
++                    var enable = typeof(TlTargets).GetMethod("OnEnable",
++                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
++                    Assert.IsNotNull(enable);
++                    enable.Invoke(named, null);
++#endif
++                    Assert.IsTrue(named.gameObject.activeInHierarchy);
++                }
++
++                TlTargets Register(string who, TargetName called)
++                {
++                    var created = Make(who);
++                    created.SetActive(false);
++                    var named = created.AddComponent<TlTargets>();
++                    named.Name = called;
++                    Wake(named);
++                    return named;
++                }
++
++                void Found(Route route, TlTargets named)
++                {
++                    Assert.IsTrue(asker.TryGet(route, out var found));
++                    Assert.AreSame(named.gameObject, found);
++                }
++
++                var owner = Register("Owner", formerName);
++                var unchanged = Register("Unchanged", otherName);
++                Found(former, owner);
++                Found(other, unchanged);
++                Assert.IsFalse(asker.TryGet(next, out var unclaimed));
++                Assert.IsTrue(ReferenceEquals(unclaimed, null));
++
++                owner.gameObject.SetActive(false);
++                Assert.AreEqual(Answer.Lost, asker.Walk(former, out var reserved));
++                Assert.AreSame(owner.gameObject, reserved);
++                owner.Name = nextName;
++
++                TlTargets replacement = null;
++                if (replacementFirst)
++                {
++                    replacement = Register("Replacement", formerName);
++                    Found(former, replacement);
++                }
++
++                var incumbent = newNameHeld ? Register("Incumbent", nextName) : null;
++                string expectedDuplicate = null;
++                if (newNameHeld)
++                {
++                    Found(next, incumbent);
++                    expectedDuplicate = $"Tl Targets: {owner.name} and {incumbent.name} both have the global name {nextName.name}. Routes find {incumbent.name}.";
++                    UnityEngine.TestTools.LogAssert.Expect(LogType.Error, expectedDuplicate);
++                }
++
++                int errors = 0, duplicates = 0;
++                void ObserveWake(string message, string trace, LogType type)
++                {
++                    if (type != LogType.Error) return;
++                    errors++;
++                    if (message == expectedDuplicate) duplicates++;
++                }
++
++                Application.logMessageReceived += ObserveWake;
++                try
++                {
++                    Wake(owner);
++                }
++                finally
++                {
++                    Application.logMessageReceived -= ObserveWake;
++                }
++                Assert.AreEqual(newNameHeld ? 1 : 0, errors, "Exactly the expected number of errors during owner wake");
++                Assert.AreEqual(newNameHeld ? 1 : 0, duplicates, "Exact duplicate-name error must be observed before route assertions");
++                Found(next, incumbent ?? owner);
++                Found(other, unchanged);
++                UnityEngine.TestTools.LogAssert.NoUnexpectedReceived();
++
++                if (!replacementFirst)
++                {
++                    Assert.IsFalse(asker.TryGet(former, out var stale), "The renamed owner must not revive its former global route.");
++                    Assert.IsTrue(ReferenceEquals(stale, null));
++                    Assert.AreEqual(Answer.Empty, asker.Walk(former, out _));
++                    replacement = Register("Replacement", formerName);
++                }
++
++                Found(former, replacement);
++                Found(next, incumbent ?? owner);
++                Found(other, unchanged);
++                UnityEngine.TestTools.LogAssert.NoUnexpectedReceived();
++            }
++            finally
++            {
++                Object.DestroyImmediate(formerName);
++                Object.DestroyImmediate(nextName);
++                Object.DestroyImmediate(otherName);
++            }
+         }
+ 
+         [Test]
