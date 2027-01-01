@@ -1,0 +1,155 @@
+name: Target 26 AA1 dependency restore observation only
+
+on:
+  push:
+    branches: [ci/26-aa1-405-restore-observation]
+
+permissions:
+  contents: read
+
+jobs:
+  restore-observation-only:
+    if: github.repository == 'IAFahim/tl.target' && github.event.created == true && github.event.deleted == false && github.event.forced == false && github.event.before == '0000000000000000000000000000000000000000' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: helper
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ac233717d65e5faade49100205583a6e6bdc6a0c
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: IAFahim/tl
+          ref: aa1f748f551f60ab84e795cb447ffc32524ef304
+          path: tl
+          persist-credentials: false
+      - name: Admit exact first-push source and fresh observation paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/ci/26-aa1-405-restore-observation
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git -C "$GITHUB_WORKSPACE/helper" rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C "$GITHUB_WORKSPACE/helper" show -s --format=%P HEAD)" = ac233717d65e5faade49100205583a6e6bdc6a0c
+          test "$(git -C "$GITHUB_WORKSPACE/target" rev-parse HEAD)" = ac233717d65e5faade49100205583a6e6bdc6a0c
+          test "$(git -C "$GITHUB_WORKSPACE/tl" rev-parse HEAD)" = aa1f748f551f60ab84e795cb447ffc32524ef304
+          for p in "$RUNNER_TEMP/target26-restore-sdk" "$RUNNER_TEMP/target26-restore-work" "$RUNNER_TEMP/target26-restore-proof"; do
+            test ! -e "$p"
+            test ! -L "$p"
+          done
+          python3 -I -B - <<'PY'
+          import os,pathlib,re,shutil
+          assert __debug__ and os.getuid()!=0
+          t=pathlib.Path(os.environ['RUNNER_TEMP'])
+          w=pathlib.Path(os.environ['GITHUB_WORKSPACE'])
+          assert t.resolve()==t and w.resolve()==w and t.stat().st_uid==w.stat().st_uid==os.getuid()
+          assert t.stat().st_dev==w.stat().st_dev
+          assert int(re.search(r'^MemAvailable:\s+(\d+) kB$',pathlib.Path('/proc/meminfo').read_text(),re.M)[1])>=5450000
+          assert min(shutil.disk_usage(t).free,shutil.disk_usage(w).free)>=8*1024**3
+          g=[x[3:] for x in pathlib.Path('/proc/self/cgroup').read_text().splitlines() if x.startswith('0::')]
+          assert len(g)==1
+          root=pathlib.Path('/sys/fs/cgroup')
+          p=root/g[0].lstrip('/')
+          assert p.resolve()==p and p.is_dir() and p.is_relative_to(root)
+          while p.is_relative_to(root):
+              m=p/'memory.max';u=p/'memory.current'
+              if m.is_file() or u.is_file():
+                  assert m.is_file() and u.is_file()
+                  s=m.read_text().strip()
+                  if s!='max': assert int(s)-int(u.read_text())>=5450000*1024
+              if p==root: break
+              p=p.parent
+          PY
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/target26-restore-sdk
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+      - name: Restore four exact AA1 projects only
+        id: observe
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B "$GITHUB_WORKSPACE/helper/eng/scratch/restore-observation-26/verify.py"
+      - name: Verify exact owned observation receipts
+        id: seal
+        if: success() && steps.observe.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib,json,os,pathlib,stat
+          assert __debug__ and os.getuid()!=0
+          t=pathlib.Path(os.environ['RUNNER_TEMP']);w=t/'target26-restore-work';out=t/'target26-restore-proof'
+          def check(p,d=False):
+              s=p.lstat()
+              assert p.resolve()==p and s.st_uid==os.getuid() and (stat.S_ISDIR(s.st_mode) if d else stat.S_ISREG(s.st_mode) and s.st_nlink==1)
+              return s
+          a=check(w,True);b=check(out,True);assert a.st_dev==b.st_dev
+          expected={'schema':1,'head':os.environ['GITHUB_SHA'],'parent':'ac233717d65e5faade49100205583a6e6bdc6a0c','runId':os.environ['GITHUB_RUN_ID'],'attempt':1,'workInode':a.st_ino,'outInode':b.st_ino,'device':b.st_dev,'uid':os.getuid()}
+          roles=('Unity','Driver','Runner','Tl.Gen.Unity')
+          wanted={r+s for r in roles for s in ('.assets.json','.stdout.log','.stderr.log')}
+          files={p.name:check(p).st_size for p in out.iterdir()}
+          assert set(files)==wanted|{'owner.json','terminal.json'} and all(0<=n<=32*1024**2 for n in files.values()) and sum(files.values())<=128*1024**2
+          assert all(files[n]>0 for n in files if n.endswith('.json'))
+          owner=out/'owner.json';terminal=out/'terminal.json'
+          assert json.loads(owner.read_bytes())==expected and os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          x=json.loads(terminal.read_bytes())
+          assert x['status'] in ('RESTORE_OBSERVATION_MATCH','RESTORE_OBSERVATION_DIFFERENCE_HOLD') and x['head']==expected['head'] and x['runId']==expected['runId'] and x['ownerSHA256']==sha(owner)
+          assert x['parent']==expected['parent'] and x['tl']=='aa1f748f551f60ab84e795cb447ffc32524ef304'
+          assert x['restoreOnly'] is True and x['priorHoldUnaffected'] is True and all(x[n] is False for n in ('build','tests','qualification','native','timing','release'))
+          assert x['artifactFiles']=={n:sha(out/n) for n in wanted}
+          assert set(x['graphs'])==set(roles) and x['finalAssetsSHA256']=={r:sha(out/(r+'.assets.json')) for r in roles}
+          assert set(x['records'])=={'sdk-version','sdk-sdks','sdk-runtimes'}|{'restore-'+r for r in roles}
+          for r in roles:
+              rec=x['records']['restore-'+r]
+              assert rec['status']=='OK' and rec['exit']==0 and rec['terminal'] is True and rec['emptySessionScans']==2
+              assert rec['stdoutSHA256']==sha(out/(r+'.stdout.log')) and rec['stderrSHA256']==sha(out/(r+'.stderr.log'))
+          print('Verified complete owned RESTORE observation; this is not qualification.')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success() && steps.seal.outcome == 'success'
+        with:
+          name: target26-aa1-405-restore-observation-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/target26-restore-proof/owner.json
+            ${{ runner.temp }}/target26-restore-proof/terminal.json
+            ${{ runner.temp }}/target26-restore-proof/Unity.assets.json
+            ${{ runner.temp }}/target26-restore-proof/Unity.stdout.log
+            ${{ runner.temp }}/target26-restore-proof/Unity.stderr.log
+            ${{ runner.temp }}/target26-restore-proof/Driver.assets.json
+            ${{ runner.temp }}/target26-restore-proof/Driver.stdout.log
+            ${{ runner.temp }}/target26-restore-proof/Driver.stderr.log
+            ${{ runner.temp }}/target26-restore-proof/Runner.assets.json
+            ${{ runner.temp }}/target26-restore-proof/Runner.stdout.log
+            ${{ runner.temp }}/target26-restore-proof/Runner.stderr.log
+            ${{ runner.temp }}/target26-restore-proof/Tl.Gen.Unity.assets.json
+            ${{ runner.temp }}/target26-restore-proof/Tl.Gen.Unity.stdout.log
+            ${{ runner.temp }}/target26-restore-proof/Tl.Gen.Unity.stderr.log
+          if-no-files-found: error
+          retention-days: 3
+      - name: Keep dependency differences HOLD after observation upload
+        if: success() && steps.seal.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'target26-restore-proof'/'terminal.json'
+          status=json.loads(p.read_bytes())['status']
+          assert status in ('RESTORE_OBSERVATION_MATCH','RESTORE_OBSERVATION_DIFFERENCE_HOLD')
+          print(status+'; no test or product qualification credit')
+          raise SystemExit(0 if status=='RESTORE_OBSERVATION_MATCH' else 1)
+          PY
