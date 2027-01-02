@@ -220,6 +220,44 @@ namespace Tl.Targeting.Clips.Tests
         }
 
         [UnityTest]
+        public IEnumerator SetTargetHandsOffOnlyToTheNextWriteOfTheSameRole()
+        {
+            var receiver = Thing("Receiver", Vector3.zero);
+            var original = receiver.Target = Thing("Old target", Vector3.zero).gameObject;
+            var other = receiver.Custom = Thing("Old custom", Vector3.zero).gameObject;
+            TlTargets Write(string name, int tick, StoredRole role = StoredRole.Target)
+            {
+                var writer = Thing(name, Vector3.zero, typeof(TlSetTarget));
+                writer.Owner = receiver.gameObject;
+                var data = Set(TargetRole.Me, TargetRole.Owner);
+                data.Role = role;
+                Clip(writer, tick, 1, data);
+                return writer;
+            }
+            var earlier = Write("Earlier", 1);
+            var removed = Write("Removed", 2);
+            var unrelated = Write("Other role", 3, StoredRole.Custom);
+            var next = Write("Next", 4);
+            var latest = Write("Latest", 5);
+            yield return null;
+
+            for (var tick = 0; tick <= 6; tick++) At(tick);
+            Assert.AreSame(latest.gameObject, receiver.Target);
+            Assert.AreSame(unrelated.gameObject, receiver.Custom);
+            removed.GetComponent<TlSetTarget>().ResetState();
+            Assert.AreSame(latest.gameObject, receiver.Target);
+            latest.GetComponent<TlSetTarget>().ResetState();
+            Assert.AreSame(next.gameObject, receiver.Target);
+            next.GetComponent<TlSetTarget>().ResetState();
+            Assert.AreSame(earlier.gameObject, receiver.Target);
+            Assert.AreSame(unrelated.gameObject, receiver.Custom);
+            unrelated.GetComponent<TlSetTarget>().ResetState();
+            Assert.AreSame(other, receiver.Custom);
+            earlier.GetComponent<TlSetTarget>().ResetState();
+            Assert.AreSame(original, receiver.Target);
+        }
+
+        [UnityTest]
         public IEnumerator TwoWhoSetTheTargetOfOneAreUndoneOneByOne()
         {
             var wolf = Thing("Wolf", Vector3.one);

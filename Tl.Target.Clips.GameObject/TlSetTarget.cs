@@ -97,9 +97,13 @@ namespace Tl.Targeting.Clips
             public void Undo()
             {
                 if (!TryLeave(out var changes, out var index)) return;
-                var later = changes.FindIndex(index, one => one.role == role);
-                if (later >= 0) changes[later].before = before;
-                else if (on != null) on.Store(role, before);
+                for (var i = index; i < changes.Count; i++)
+                {
+                    if (changes[i].role != role) continue;
+                    changes[i].before = before;
+                    return;
+                }
+                if (on != null) on.Store(role, before);
             }
 
             public void Forget() => TryLeave(out _, out _);
