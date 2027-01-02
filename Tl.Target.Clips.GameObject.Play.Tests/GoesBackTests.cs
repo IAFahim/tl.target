@@ -203,6 +203,29 @@ namespace Tl.Targeting.Clips.Tests
         }
 
         [UnityTest]
+        public IEnumerator SetTargetResamplingKeepsTheWholeRoute([Values] bool fallback)
+        {
+            var actor = Thing("Hero", Vector3.zero, typeof(TlSetTarget));
+            var source = Thing("Source", Vector3.zero);
+            actor.Source = source.gameObject;
+            var old = actor.Target = Thing("Old", Vector3.zero).gameObject;
+            var first = source.Owner = Thing("First", Vector3.zero).gameObject;
+            var route = Route.To(TargetRole.Source).Then(TargetRole.Owner);
+            var set = Set(route);
+            if (fallback) set.To = new Choice { Route = TargetRole.Custom, Else = route };
+            Clip(actor, 2, 3, set);
+            yield return null;
+
+            At(2);
+            Assert.AreSame(first, actor.Target);
+            source.Owner = Thing("Next", Vector3.zero).gameObject;
+            At(4);
+            Assert.AreSame(first, actor.Target);
+            At(1);
+            Assert.AreSame(old, actor.Target);
+        }
+
+        [UnityTest]
         public IEnumerator SetTargetGivesBackWhatWasThere()
         {
             var wolf = Thing("Wolf", Vector3.one);

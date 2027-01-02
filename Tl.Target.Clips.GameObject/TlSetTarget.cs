@@ -13,9 +13,18 @@ namespace Tl.Targeting.Clips
         protected override void Apply(in SetTargetClip clip, int tick, int within, int length)
         {
             var start = tick - within;
-            foreach (var change in changes)
-                if (change.Matches(clip, start)) return;
-            changes.Add(new Change(clip, start, tick, gameObject));
+            var last = changes.Count - 1;
+            if (last >= 0)
+            {
+                var latest = changes[last];
+                if (latest.ClipStart == start && latest.Matches(clip)) return;
+                for (var i = 0; i < last; i++)
+                {
+                    var change = changes[i];
+                    if (change.ClipStart == start && change.Matches(clip)) return;
+                }
+            }
+            changes.Add(Change.Create(clip, start, tick, gameObject));
         }
 
         public override void ResetState() => UndoAfter(-1);
@@ -57,29 +66,34 @@ namespace Tl.Targeting.Clips
             changes.Clear();
         }
 
-        sealed class Change
+        class Change
         {
             [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
             static readonly ConditionalWeakTable<TlTargets, List<Change>> all = new ConditionalWeakTable<TlTargets, List<Change>>();
 
             public readonly int Began;
 
-            readonly int clipStart;
-            readonly Route receiver;
-            readonly Route route;
-            readonly Route fallback;
+            public readonly int ClipStart;
+            readonly ushort receiver;
+            readonly ushort route;
+            readonly ushort fallback;
             readonly Take take;
             readonly TargetRole role;
             readonly TlTargets on;
             GameObject before;
 
-            public Change(in SetTargetClip clip, int start, int tick, GameObject self)
+            public static Change Create(in SetTargetClip clip, int start, int tick, GameObject self)
+                => (clip.On.Steps | clip.To.Route.Steps | clip.To.Else.Steps) <= ushort.MaxValue
+                    ? new Change(clip, start, tick, self)
+                    : new LongRoute(clip, start, tick, self);
+
+            Change(in SetTargetClip clip, int start, int tick, GameObject self)
             {
                 Began = tick;
-                clipStart = start;
-                receiver = clip.On;
-                route = clip.To.Route;
-                fallback = clip.To.Else;
+                ClipStart = start;
+                receiver = unchecked((ushort)clip.On.Steps);
+                route = unchecked((ushort)clip.To.Route.Steps);
+                fallback = unchecked((ushort)clip.To.Else.Steps);
                 take = clip.To.Take;
                 role = (TargetRole)clip.Role;
                 if (!TlTargets.TryGet(self, clip.On, out var found) || !found.TryGetComponent<TlTargets>(out var targets)) return;
@@ -90,9 +104,28 @@ namespace Tl.Targeting.Clips
                 on.Store(role, to);
             }
 
-            public bool Matches(in SetTargetClip clip, int start)
-                => clipStart == start && receiver == clip.On && role == (TargetRole)clip.Role
-                    && route == clip.To.Route && fallback == clip.To.Else && take == clip.To.Take;
+            public bool Matches(in SetTargetClip clip)
+                => role == (TargetRole)clip.Role && take == clip.To.Take && RoutesMatch(clip);
+
+            protected virtual bool RoutesMatch(in SetTargetClip clip)
+                => receiver == clip.On.Steps && route == clip.To.Route.Steps && fallback == clip.To.Else.Steps;
+
+            sealed class LongRoute : Change
+            {
+                readonly Route fullReceiver;
+                readonly Route fullRoute;
+                readonly Route fullFallback;
+
+                public LongRoute(in SetTargetClip clip, int start, int tick, GameObject self) : base(clip, start, tick, self)
+                {
+                    fullReceiver = clip.On;
+                    fullRoute = clip.To.Route;
+                    fullFallback = clip.To.Else;
+                }
+
+                protected override bool RoutesMatch(in SetTargetClip clip)
+                    => fullReceiver == clip.On && fullRoute == clip.To.Route && fullFallback == clip.To.Else;
+            }
 
             public void Undo()
             {
