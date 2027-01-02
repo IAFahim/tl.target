@@ -76,7 +76,7 @@ namespace Tl.Targeting.Clips
         public static SetTargetOrders Order(in TlFrame<SetTargetClip> frame)
         {
             var orders = default(SetTargetOrders);
-            orders.Add(new SetTargetOrder { Clip = frame.Clip, Track = frame.TrackIndex, ClipStart = frame.Tick, Backward = frame.IsBackward });
+            orders.Add(new SetTargetOrder { Clip = frame.Clip, Track = frame.TrackIndex, ClipStart = (ushort)(frame.Tick - frame.WithinClip), Backward = frame.IsBackward });
             return orders;
         }
     }
