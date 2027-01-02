@@ -12,10 +12,10 @@ namespace Tl.Targeting.Clips
 
         protected override void Apply(in SetTargetClip clip, int tick, int within, int length)
         {
-            var key = new SetTargetOrder { Clip = clip, ClipStart = (ushort)(tick - within) }.Key;
+            var start = tick - within;
             foreach (var change in changes)
-                if (change.Clip == key) return;
-            changes.Add(new Change(clip, key, tick, gameObject));
+                if (change.Matches(clip, start)) return;
+            changes.Add(new Change(clip, start, tick, gameObject));
         }
 
         public override void ResetState() => UndoAfter(-1);
@@ -62,17 +62,25 @@ namespace Tl.Targeting.Clips
             [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
             static readonly ConditionalWeakTable<TlTargets, List<Change>> all = new ConditionalWeakTable<TlTargets, List<Change>>();
 
-            public readonly uint Clip;
             public readonly int Began;
 
-            readonly TlTargets on;
+            readonly int clipStart;
+            readonly Route receiver;
+            readonly Route route;
+            readonly Route fallback;
+            readonly Take take;
             readonly TargetRole role;
+            readonly TlTargets on;
             GameObject before;
 
-            public Change(in SetTargetClip clip, uint key, int tick, GameObject self)
+            public Change(in SetTargetClip clip, int start, int tick, GameObject self)
             {
-                Clip = key;
                 Began = tick;
+                clipStart = start;
+                receiver = clip.On;
+                route = clip.To.Route;
+                fallback = clip.To.Else;
+                take = clip.To.Take;
                 role = (TargetRole)clip.Role;
                 if (!TlTargets.TryGet(self, clip.On, out var found) || !found.TryGetComponent<TlTargets>(out var targets)) return;
                 if (!TlTargets.TryChoose(self, clip.To, out var to) && clip.To.Route != Route.To(TargetRole.None)) return;
@@ -81,6 +89,10 @@ namespace Tl.Targeting.Clips
                 all.GetOrCreateValue(on).Add(this);
                 on.Store(role, to);
             }
+
+            public bool Matches(in SetTargetClip clip, int start)
+                => clipStart == start && receiver == clip.On && role == (TargetRole)clip.Role
+                    && route == clip.To.Route && fallback == clip.To.Else && take == clip.To.Take;
 
             public void Undo()
             {

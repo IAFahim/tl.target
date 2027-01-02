@@ -114,6 +114,94 @@ namespace Tl.Targeting.Clips.Tests
             Same(0);
         }
 
+        TlTargets Child(TlTargets parent, ushort step)
+        {
+            var child = Thing("Part " + step, Vector3.zero);
+            child.Name = TargetName.Make((ushort)(step - 15));
+            made.Add(child.Name);
+            Assert.AreEqual(step, child.Name.Step);
+            child.transform.SetParent(parent.transform, false);
+            return child;
+        }
+
+        [UnityTest]
+        public IEnumerator SimultaneousSetTargetTracksKeepTheirOwnRoutes([Values] bool sameKey)
+        {
+            var actor = Thing("Hero", Vector3.zero, typeof(TlSetTarget));
+            var holder = Child(Child(Child(actor, 16), 17), 18);
+            var first = Child(holder, 19);
+            var second = Child(holder, (ushort)(sameKey ? 0x1013 : 0x1014));
+            var branch = Route.To((ushort)16).Then((ushort)17).Then((ushort)18);
+            var changed = actor.Source = Thing("Source", Vector3.zero).gameObject;
+            var oldFirst = first.Custom = Thing("Old first", Vector3.zero).gameObject;
+            var oldSecond = second.Target = Thing("Old second", Vector3.zero).gameObject;
+            var a = Set(TargetRole.Source, branch.Then(first.Name.Step));
+            a.Role = StoredRole.Custom;
+            var b = Set(TargetRole.Source, branch.Then(second.Name.Step));
+            Clip(actor, 2, 3, a);
+            Clip(actor, 2, 3, b);
+            yield return null;
+
+            At(2);
+            Assert.AreSame(changed, first.Custom);
+            Assert.AreSame(changed, second.Target);
+            actor.Source = Thing("Different source", Vector3.zero).gameObject;
+            At(4);
+            Assert.AreSame(changed, first.Custom);
+            Assert.AreSame(changed, second.Target);
+            At(1);
+            Assert.AreSame(oldFirst, first.Custom);
+            Assert.AreSame(oldSecond, second.Target);
+        }
+
+        [UnityTest]
+        public IEnumerator SetTargetAppliesBothStartsEvenWhenTheirKeysMatch([Values] bool sameKey)
+        {
+            var secondName = (ushort)(sameKey ? 0x5930 : 0x5931);
+            var actor = Thing("Hero", Vector3.zero, typeof(TlSetTarget));
+            var holder = Child(actor, 16);
+            var first = Child(holder, 17);
+            var second = Child(holder, secondName);
+            var x = Thing("X", Vector3.zero).gameObject;
+            var y = Thing("Y", Vector3.zero).gameObject;
+            var oldFirst = Thing("Old first", Vector3.zero).gameObject;
+            var oldSecond = Thing("Old second", Vector3.zero).gameObject;
+            first.Custom = oldFirst;
+            second.Custom = oldSecond;
+            actor.Source = x;
+            var track = timeline.CreateTrack<TlTrack>(null, "Copy");
+            made.Add(track);
+            track.Template = new Tl_Targeting_Clips_SetTargetClip_TlData();
+            player.SetGenericBinding(track, actor.gameObject);
+            void Copy(int tick, ushort name)
+            {
+                var clip = track.CreateClip<TlClip>();
+                made.Add(clip.asset);
+                clip.start = tick / 60.0;
+                clip.duration = 1 / 60.0;
+                var data = Set(TargetRole.Source, Route.To((ushort)16).Then(name));
+                data.Role = StoredRole.Custom;
+                ((TlClip)clip.asset).Data = data;
+            }
+            Copy(2, 17);
+            Copy(5, secondName);
+            yield return null;
+
+            for (var i = 0; i <= 3; i++) At(i);
+            Assert.AreSame(x, first.Custom);
+            Assert.AreSame(oldSecond, second.Custom);
+            actor.Source = y;
+            for (var i = 4; i <= 7; i++) At(i);
+            Assert.AreSame(x, first.Custom);
+            Assert.AreSame(y, second.Custom);
+            At(3);
+            Assert.AreSame(x, first.Custom);
+            Assert.AreSame(oldSecond, second.Custom);
+            At(1);
+            Assert.AreSame(oldFirst, first.Custom);
+            Assert.AreSame(oldSecond, second.Custom);
+        }
+
         [UnityTest]
         public IEnumerator SetTargetGivesBackWhatWasThere()
         {
