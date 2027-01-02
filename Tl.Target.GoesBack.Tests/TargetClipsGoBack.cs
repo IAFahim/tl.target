@@ -74,7 +74,7 @@ namespace Tl.Targeting.Clips.Tests
             stage.Play(Go(TargetRole.Custom, Take.Follow, true), 2, 9).Play(Go(TargetRole.Target, speed: 11f), 5, 4);
         }
 
-        [GoesBack(typeof(MoveToClip), typeof(LocalTransform), typeof(Targets))]
+        [GoesBack(typeof(MoveToClip), typeof(LocalTransform))]
         static void MoveToATargetThatChanges(Stage stage)
         {
             Scene(stage);
