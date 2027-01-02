@@ -93,6 +93,47 @@ namespace Tl.Targeting.Tests
 
         [TestCase(false)]
         [TestCase(true)]
+        public void ReenabledRenamedGlobalDoesNotReclaimItsPreviousName(bool clearName)
+        {
+            var targetName = TargetName.Make((ushort)(clearName ? 32036 : 32035), true);
+            var grip = TargetName.Make((ushort)(clearName ? 32038 : 32037));
+            targetName.name = "Arena";
+            grip.name = "Grip";
+            try
+            {
+                var asker = Make("Asker").AddComponent<TlTargets>();
+                var holder = Make("Holder").AddComponent<TlTargets>();
+                var owner = MakeGlobal("Owner", targetName);
+                var route = Route.To(targetName.Step);
+                Assert.IsTrue(asker.TryGet(route, out var chosen));
+                Assert.AreSame(owner.gameObject, chosen);
+                owner.gameObject.SetActive(false);
+                Assert.AreEqual(Answer.Lost, asker.Walk(route, out _));
+                if (clearName) owner.Name = null;
+                else Assert.IsTrue(holder.Attach(owner, grip));
+                owner.gameObject.SetActive(true);
+                Assert.IsTrue(owner.gameObject.activeInHierarchy);
+                Assert.IsFalse(asker.TryGet(route, out chosen));
+                Assert.IsTrue(ReferenceEquals(chosen, null));
+                var replacement = MakeGlobal("Replacement", targetName);
+                Assert.IsTrue(asker.TryGet(route, out chosen));
+                Assert.AreSame(replacement.gameObject, chosen);
+                if (!clearName)
+                {
+                    Assert.IsTrue(holder.TryGet(Route.To(grip.Step), out var held));
+                    Assert.AreSame(owner.gameObject, held);
+                }
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                Object.DestroyImmediate(targetName);
+                Object.DestroyImmediate(grip);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
         public void AnInactiveGlobalGameObjectCanReleaseItsNameByChangingIt(bool clearName)
         {
             var targetName = TargetName.Make((ushort)(clearName ? 32030 : 32029), true);

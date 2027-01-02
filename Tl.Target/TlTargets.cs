@@ -40,6 +40,7 @@ namespace Tl.Targeting
         static int attached;
 
         int attachedAt;
+        ushort registeredGlobal;
 
         public TlTargets Whole => transform.parent != null ? transform.parent.GetComponentInParent<TlTargets>(true) : null;
 
@@ -52,14 +53,26 @@ namespace Tl.Targeting
 
         void OnEnable()
         {
-            if (Name == null || !Name.IsGlobal) return;
+            var isGlobal = Name != null && Name.IsGlobal;
+            if (!isGlobal && registeredGlobal == 0) return;
 #if UNITY_EDITOR
             if (UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(gameObject.scene)) return;
 #endif
+            var currentGlobal = isGlobal ? Name.Step : (ushort)0;
+            if (registeredGlobal != 0 && registeredGlobal != currentGlobal)
+            {
+                if (globals.TryGetValue(registeredGlobal, out var registered) && registered == this) globals.Remove(registeredGlobal);
+                registeredGlobal = 0;
+            }
+            if (!isGlobal) return;
             if (globals.TryGetValue(Name.Step, out var other) && other != null && other != this
                 && (IsThere(other.gameObject, true) || other.Name != null && other.Name.IsGlobal && other.Name.Step == Name.Step))
                 Debug.LogError($"Tl Targets: {name} and {other.name} both have the global name {Name.name}. Routes find {other.name}.", this);
-            else globals[Name.Step] = this;
+            else
+            {
+                globals[Name.Step] = this;
+                registeredGlobal = Name.Step;
+            }
         }
 
         public bool TryGet(Route route, out GameObject found)
