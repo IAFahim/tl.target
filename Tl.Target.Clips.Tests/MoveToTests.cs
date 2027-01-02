@@ -81,7 +81,7 @@ namespace Tl.Targeting.Clips.Tests
             return made;
         }
 
-        Entity Mover(ushort timeline, Entity target, float x = 0f)
+        Entity Mover(ushort timeline, Entity target, float x = 0f, ushort at = 0)
         {
             var made = Thing(x);
             manager.AddComponent<Tl.Unity.Playback>(made);
@@ -89,7 +89,7 @@ namespace Tl.Targeting.Clips.Tests
             manager.AddComponent<TimelinePlaying>(made);
             manager.SetComponentEnabled<TimelinePlaying>(made, false);
             manager.SetComponentData(made, new Targets { Target = target });
-            Ask(made, TimelineRequest.Start(0, timeline, 0));
+            Ask(made, TimelineRequest.Start(0, timeline, at));
             return made;
         }
 
@@ -878,6 +878,37 @@ namespace Tl.Targeting.Clips.Tests
             if (manager.HasBuffer<LinkedEntityGroup>(player))
                 foreach (var one in manager.GetBuffer<LinkedEntityGroup>(player, true)) goesWith |= one.Value == boot;
             Assert.AreEqual(isWorn, goesWith);
+        }
+
+        [Test]
+        public void SetTargetReturningFromInsideAClipUndoesBothVisits([Range(1, 7)] int at)
+        {
+            var setter = new SetTargetClip { To = new Choice { Route = TargetRole.Source }, Role = StoredRole.Custom };
+            Play(Timeline("middle", 10, true, Track(1, 8, setter)));
+            var before = Thing(1f);
+            var first = Thing(2f);
+            var next = Thing(3f);
+            var actor = Mover(1, Entity.Null, at: (ushort)at);
+            manager.SetComponentData(actor, new Targets { Source = first, Custom = before });
+            void Check(int count, Entity expected)
+            {
+                var runs = manager.GetBuffer<SetTargetRun>(actor, true).Length;
+                var changes = manager.GetBuffer<SetTargetChange>(actor, true).Length;
+                Assert.AreEqual(expected, manager.GetComponentData<Targets>(actor).Custom, $"entry={at} runs={runs} changes={changes}");
+                Assert.AreEqual(count, runs);
+                Assert.AreEqual(count, changes);
+            }
+
+            Run(1);
+            Check(1, first);
+            manager.SetComponentData(actor, new Targets { Source = next, Custom = first });
+            Run(10);
+            Check(2, next);
+            Ask(actor, TimelineRequest.Reverse(0, 1, true));
+            Run(at);
+            Check(1, first);
+            Run(10);
+            Check(0, before);
         }
 
         [Test]
