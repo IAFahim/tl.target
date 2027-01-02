@@ -966,6 +966,719 @@ namespace Tl.Targeting.Clips.Tests
             Assert.AreEqual(pet, manager.GetComponentData<Targets>(lost).Custom);
         }
 
+        static SetTargetClip RatedSetter(Route on = default)
+            => new SetTargetClip { To = new Choice { Route = TargetRole.Source }, On = on, Role = StoredRole.Custom };
+
+        unsafe void RatedSlot(Entity actor, int tick, bool backward, int visits = -1)
+        {
+            var slot = stackalloc global::Tl.Playback[1];
+            Assert.AreEqual(1, TimelineTicks.Read(manager, actor, slot, 1));
+            Assert.AreEqual(1, (int)slot[0].Timeline);
+            Assert.AreEqual(tick, (int)slot[0].Tick);
+            Assert.AreEqual(backward, (slot[0].Flags & global::Tl.PlaybackFlags.Reverse) != 0);
+            if (visits < 0) return;
+            var crossed = manager.GetBuffer<PlaybackCrossing>(actor, true);
+            Assert.AreEqual(visits * 2, crossed.Length);
+            Assert.AreEqual(crossed.Length, (int)manager.GetComponentData<TimelinePlaying>(actor).Copies);
+            var starts = 0;
+            for (var i = 0; i < crossed.Length; i++)
+            {
+                var crossing = crossed[i].Value;
+                Assert.AreEqual(1, (int)crossing.Timeline);
+                Assert.AreEqual(0, (int)crossing.Slot);
+                Assert.AreEqual(i, (int)crossing.Substep);
+                Assert.AreEqual(backward, (crossing.Flags & global::Tl.PlaybackFlags.Reverse) != 0);
+                if (crossing.Tick == 1) starts++;
+            }
+            Assert.AreEqual(visits, starts);
+            TestContext.WriteLine($"SET_TARGET_CROSS visits={visits} crossings={crossed.Length} starts={starts} tick={tick} backward={backward}");
+        }
+
+        void RatedSpeed(Entity actor, int speed)
+            => Ask(actor, TimelineRequest.SetSpeed(0, 1, (ushort)speed));
+
+        void RatedTurnBack(Entity actor)
+        {
+            RatedSpeed(actor, 16);
+            Ask(actor, TimelineRequest.Reverse(0, 1, true));
+        }
+
+        void RatedHistory(Entity actor, int count, Entity expected)
+        {
+            var runs = manager.GetBuffer<SetTargetRun>(actor, true).Length;
+            var changes = manager.GetBuffer<SetTargetChange>(actor, true).Length;
+            var stored = manager.GetComponentData<Targets>(actor).Custom;
+            TestContext.WriteLine($"SET_TARGET_HISTORY expected={count} runs={runs} changes={changes} targetMatches={stored == expected}");
+            Assert.AreEqual(count, runs, "SetTarget run history");
+            Assert.AreEqual(count, changes, "SetTarget change history");
+            Assert.AreEqual(expected, stored, "SetTarget visible target");
+        }
+
+        [TestCase(128, 4, false)]
+        [TestCase(160, 5, false)]
+        [TestCase(160, 5, true)]
+        [TestCase(192, 6, false)]
+        public void RatedSingleSetTargetKeepsEveryVisitAndUndoesInOrder(int rate, int visits, bool split)
+        {
+            Play(Timeline("rated-loop", 2, true, Track(1, 2, RatedSetter())));
+            var before = Thing(1f);
+            var to = Thing(2f);
+            var actor = Mover(1, Entity.Null);
+            manager.SetComponentData(actor, new Targets { Source = to, Custom = before });
+            Run(1);
+            RatedSlot(actor, 0, false);
+            if (split)
+            {
+                RatedSpeed(actor, 64);
+                Run(1);
+                RatedSlot(actor, 0, false, 2);
+                RatedHistory(actor, 2, to);
+                RatedSpeed(actor, rate - 64);
+                Run(1);
+                RatedSlot(actor, 0, false, visits - 2);
+            }
+            else
+            {
+                RatedSpeed(actor, rate);
+                Run(1);
+                RatedSlot(actor, 0, false, visits);
+            }
+            RatedHistory(actor, visits, to);
+            var runs = manager.GetBuffer<SetTargetRun>(actor, true);
+            var changes = manager.GetBuffer<SetTargetChange>(actor, true);
+            for (var i = 0; i < visits; i++)
+            {
+                Assert.AreEqual(actor, runs[i].On);
+                Assert.AreEqual(actor, changes[i].By);
+                Assert.AreEqual(runs[0].Clip, runs[i].Clip);
+                Assert.AreEqual(runs[0].Clip, changes[i].Clip);
+                Assert.AreEqual(StoredRole.Custom, changes[i].Role);
+                Assert.AreEqual(i == 0 ? before : to, changes[i].Before);
+            }
+            RatedTurnBack(actor);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            RatedHistory(actor, visits, to);
+            for (var i = 0; i < visits; i++)
+            {
+                var remaining = visits - i - 1;
+                Run(1);
+                RatedSlot(actor, 1, true);
+                RatedHistory(actor, remaining, remaining == 0 ? before : to);
+                Run(1);
+                RatedSlot(actor, 0, true);
+                RatedHistory(actor, remaining, remaining == 0 ? before : to);
+            }
+        }
+
+        [TestCase(128, 4)]
+        [TestCase(160, 5)]
+        public void RatedSetTargetBackwardConsumesEveryEarlierVisit(int rate, int inverses)
+        {
+            const int visits = 5;
+            Play(Timeline("rated-reverse", 2, true, Track(1, 2, RatedSetter())));
+            var before = Thing(1f);
+            var to = Thing(2f);
+            var actor = Mover(1, Entity.Null);
+            manager.SetComponentData(actor, new Targets { Source = to, Custom = before });
+            Run(1);
+            for (var i = 0; i < visits; i++)
+            {
+                Run(1);
+                RatedSlot(actor, 1, false);
+                RatedHistory(actor, i + 1, to);
+                Run(1);
+                RatedSlot(actor, 0, false);
+                RatedHistory(actor, i + 1, to);
+            }
+            RatedTurnBack(actor);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            RatedHistory(actor, visits, to);
+            RatedSpeed(actor, rate);
+            Run(1);
+            RatedSlot(actor, 0, true, inverses);
+            var remaining = visits - inverses;
+            RatedHistory(actor, remaining, remaining == 0 ? before : to);
+        }
+
+        [Test]
+        public void RatedSetTargetTurnForwardAfterPartialReverseKeepsTheHistory()
+        {
+            Play(Timeline("rated-turns", 2, true, Track(1, 2, RatedSetter())));
+            var before = Thing(1f);
+            var to = Thing(2f);
+            var actor = Mover(1, Entity.Null);
+            manager.SetComponentData(actor, new Targets { Source = to, Custom = before });
+            Run(1);
+            RatedSpeed(actor, 160);
+            Run(1);
+            RatedSlot(actor, 0, false, 5);
+            RatedHistory(actor, 5, to);
+            RatedTurnBack(actor);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            Run(1);
+            RatedSlot(actor, 1, true);
+            RatedHistory(actor, 4, to);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            RatedHistory(actor, 4, to);
+            Ask(actor, TimelineRequest.Reverse(0, 1, false));
+            Run(1);
+            RatedSlot(actor, 0, false);
+            RatedHistory(actor, 4, to);
+            RatedSpeed(actor, 32);
+            Run(1);
+            RatedSlot(actor, 0, false, 1);
+            RatedHistory(actor, 5, to);
+            RatedTurnBack(actor);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            RatedHistory(actor, 5, to);
+            RatedSpeed(actor, 160);
+            Run(1);
+            RatedSlot(actor, 0, true, 5);
+            RatedHistory(actor, 0, before);
+        }
+
+        [Test]
+        public void RatedSetTargetSharedReceiverUndoesAllVisitsFromBothActors()
+        {
+            const int visits = 5;
+            Play(Timeline("rated-shared", 2, true, Track(1, 2, RatedSetter(TargetRole.Owner))));
+            var before = Thing(1f);
+            var toA = Thing(2f);
+            var toB = Thing(3f);
+            var receiver = Thing(4f);
+            manager.SetComponentData(receiver, new Targets { Custom = before });
+            var a = Mover(1, Entity.Null);
+            var b = Mover(1, Entity.Null);
+            manager.SetComponentData(a, new Targets { Owner = receiver, Source = toA });
+            manager.SetComponentData(b, new Targets { Owner = receiver, Source = toB });
+            Run(1);
+            RatedSpeed(a, 160);
+            RatedSpeed(b, 160);
+            Run(1);
+            RatedSlot(a, 0, false, visits);
+            RatedSlot(b, 0, false, visits);
+            foreach (var actor in new[] { a, b })
+            {
+                var runs = manager.GetBuffer<SetTargetRun>(actor, true);
+                TestContext.WriteLine($"SET_TARGET_SHARED expected={visits} runs={runs.Length} receiverChanges={manager.GetBuffer<SetTargetChange>(receiver, true).Length}");
+                Assert.AreEqual(visits, runs.Length, "SetTarget shared receiver run history");
+                for (var i = 0; i < runs.Length; i++) Assert.AreEqual(receiver, runs[i].On);
+            }
+            var changes = manager.GetBuffer<SetTargetChange>(receiver, true);
+            Assert.AreEqual(visits * 2, changes.Length);
+            var preceding = before;
+            int countA = 0, countB = 0;
+            for (var i = 0; i < changes.Length; i++)
+            {
+                var change = changes[i];
+                Assert.AreEqual(preceding, change.Before);
+                Assert.AreEqual(StoredRole.Custom, change.Role);
+                if (change.By == a) { countA++; preceding = toA; }
+                else
+                {
+                    Assert.AreEqual(b, change.By);
+                    countB++;
+                    preceding = toB;
+                }
+            }
+            Assert.AreEqual(visits, countA);
+            Assert.AreEqual(visits, countB);
+            Assert.AreEqual(preceding, manager.GetComponentData<Targets>(receiver).Custom);
+            RatedTurnBack(a);
+            RatedTurnBack(b);
+            Run(1);
+            RatedSlot(a, 0, true);
+            RatedSlot(b, 0, true);
+            Assert.AreEqual(visits * 2, manager.GetBuffer<SetTargetChange>(receiver, true).Length);
+            RatedSpeed(a, 160);
+            RatedSpeed(b, 160);
+            Run(1);
+            RatedSlot(a, 0, true, visits);
+            RatedSlot(b, 0, true, visits);
+            Assert.AreEqual(0, manager.GetBuffer<SetTargetRun>(a, true).Length);
+            Assert.AreEqual(0, manager.GetBuffer<SetTargetRun>(b, true).Length);
+            Assert.AreEqual(0, manager.GetBuffer<SetTargetChange>(receiver, true).Length);
+            Assert.AreEqual(before, manager.GetComponentData<Targets>(receiver).Custom);
+        }
+
+        [Test]
+        public void RatedSetTargetMissingTargetKeepsTheUnappliedHistoryInOrder()
+        {
+            const int visits = 5;
+            Play(Timeline("rated-missing", 2, true, Track(1, 2, RatedSetter())));
+            var before = Thing(1f);
+            var actor = Mover(1, Entity.Null);
+            manager.SetComponentData(actor, new Targets { Custom = before });
+            Run(1);
+            RatedSpeed(actor, 160);
+            Run(1);
+            RatedSlot(actor, 0, false, visits);
+            var runs = manager.GetBuffer<SetTargetRun>(actor, true);
+            TestContext.WriteLine($"SET_TARGET_MISSING expected={visits} runs={runs.Length} changes={manager.GetBuffer<SetTargetChange>(actor, true).Length}");
+            Assert.AreEqual(visits, runs.Length, "SetTarget missing target run history");
+            for (var i = 0; i < visits; i++) Assert.AreEqual(Entity.Null, runs[i].On);
+            Assert.AreEqual(0, manager.GetBuffer<SetTargetChange>(actor, true).Length);
+            Assert.AreEqual(before, manager.GetComponentData<Targets>(actor).Custom);
+            RatedTurnBack(actor);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            RatedSpeed(actor, 160);
+            Run(1);
+            RatedSlot(actor, 0, true, visits);
+            Assert.AreEqual(0, manager.GetBuffer<SetTargetRun>(actor, true).Length);
+            Assert.AreEqual(0, manager.GetBuffer<SetTargetChange>(actor, true).Length);
+            Assert.AreEqual(before, manager.GetComponentData<Targets>(actor).Custom);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RatedSetTargetFourDistinctOrdersKeepTheSameHistory(bool sampled)
+        {
+            var roles = new[] { TargetRole.Source, TargetRole.Target, TargetRole.Owner, TargetRole.None };
+            Play(Timeline("rated-distinct", 2, true, roles.Select(role => Track(1, 2,
+                new SetTargetClip { To = new Choice { Route = role }, Role = StoredRole.Custom })).ToArray()));
+            var before = Thing(1f);
+            var source = Thing(2f);
+            var target = Thing(3f);
+            var owner = Thing(4f);
+            var actor = Mover(1, Entity.Null);
+            manager.SetComponentData(actor, new Targets { Source = source, Target = target, Owner = owner, Custom = before });
+            Run(1);
+            RatedSlot(actor, 0, false);
+            if (sampled)
+            {
+                RatedSpeed(actor, 32);
+                Run(1);
+                RatedSlot(actor, 0, false, 1);
+            }
+            else
+            {
+                Run(1);
+                RatedSlot(actor, 1, false);
+                Run(1);
+                RatedSlot(actor, 0, false);
+            }
+
+            var runs = manager.GetBuffer<SetTargetRun>(actor, true);
+            var changes = manager.GetBuffer<SetTargetChange>(actor, true);
+            Assert.AreEqual(4, runs.Length);
+            Assert.AreEqual(4, changes.Length);
+            Assert.AreEqual(before, changes[0].Before);
+            var keys = new List<uint>();
+            var previous = new List<Entity>();
+            var labels = new[] { before, source, target, owner, Entity.Null };
+            for (var i = 0; i < changes.Length; i++)
+            {
+                Assert.AreEqual(actor, runs[i].On);
+                Assert.AreEqual(actor, changes[i].By);
+                Assert.AreEqual(StoredRole.Custom, changes[i].Role);
+                Assert.AreEqual(runs[i].Clip, changes[i].Clip);
+                keys.Add(changes[i].Clip);
+                previous.Add(changes[i].Before);
+            }
+            Assert.AreEqual(4, keys.Distinct().Count());
+            previous.Add(manager.GetComponentData<Targets>(actor).Custom);
+            CollectionAssert.AreEquivalent(labels, previous);
+            TestContext.WriteLine($"SET_TARGET_DISTINCT sampled={sampled} keys={string.Join(",", keys.Select(x => x.ToString("x8")))} values={string.Join(",", previous.Select(x => Array.IndexOf(labels, x)))}");
+            RatedTurnBack(actor);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            Assert.AreEqual(4, manager.GetBuffer<SetTargetRun>(actor, true).Length);
+            if (sampled)
+            {
+                RatedSpeed(actor, 32);
+                Run(1);
+                RatedSlot(actor, 0, true, 1);
+            }
+            else
+            {
+                Run(1);
+                RatedSlot(actor, 1, true);
+            }
+            RatedHistory(actor, 0, before);
+        }
+
+        [TestCase(64, 2)]
+        [TestCase(96, 3)]
+        public void RatedSetTargetRepeatedDistinctOrdersKeepCrossingOrder(int rate, int visits)
+        {
+            var first = RatedSetter();
+            var second = new SetTargetClip { To = new Choice { Route = TargetRole.Owner }, Role = StoredRole.Custom };
+            Play(Timeline("rated-mixed", 2, true, Track(1, 2, first), Track(1, 2, second)));
+            var before = Thing(1f);
+            var source = Thing(2f);
+            var owner = Thing(3f);
+            var actor = Mover(1, Entity.Null);
+            manager.SetComponentData(actor, new Targets { Source = source, Owner = owner, Custom = before });
+            Run(1);
+            RatedSlot(actor, 0, false);
+            RatedSpeed(actor, rate);
+            Run(1);
+            RatedSlot(actor, 0, false, visits);
+            var runs = manager.GetBuffer<SetTargetRun>(actor, true);
+            var changes = manager.GetBuffer<SetTargetChange>(actor, true);
+            var admitted = visits * 2;
+            Assert.AreEqual(admitted, runs.Length);
+            Assert.AreEqual(admitted, changes.Length);
+            var key0 = runs[0].Clip;
+            var key1 = runs[1].Clip;
+            Assert.AreNotEqual(key0, key1);
+            var value0 = changes[1].Before;
+            var value1 = changes[2].Before;
+            CollectionAssert.AreEquivalent(new[] { source, owner }, new[] { value0, value1 });
+            Assert.AreEqual(before, changes[0].Before);
+            for (var i = 0; i < admitted; i++)
+            {
+                Assert.AreEqual(actor, runs[i].On);
+                Assert.AreEqual(actor, changes[i].By);
+                Assert.AreEqual(StoredRole.Custom, changes[i].Role);
+                Assert.AreEqual(i % 2 == 0 ? key0 : key1, runs[i].Clip);
+                Assert.AreEqual(runs[i].Clip, changes[i].Clip);
+                if (i > 0) Assert.AreEqual(i % 2 == 0 ? value1 : value0, changes[i].Before);
+            }
+            Assert.AreEqual(value1, manager.GetComponentData<Targets>(actor).Custom);
+            TestContext.WriteLine($"SET_TARGET_MIXED rate={rate} crossings={visits * 2} authored={visits * 2} admitted={admitted} keys={key0:x8},{key1:x8} firstValue={(value0 == source ? 1 : 2)}");
+            RatedSpeed(actor, 32);
+            Run(1);
+            RatedSlot(actor, 0, false, 1);
+            RatedHistory(actor, admitted + 2, value1);
+            runs = manager.GetBuffer<SetTargetRun>(actor, true);
+            changes = manager.GetBuffer<SetTargetChange>(actor, true);
+            Assert.AreEqual(key0, runs[admitted].Clip);
+            Assert.AreEqual(key1, runs[admitted + 1].Clip);
+            Assert.AreEqual(value1, changes[admitted].Before);
+            Assert.AreEqual(value0, changes[admitted + 1].Before);
+            RatedTurnBack(actor);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            RatedHistory(actor, admitted + 2, value1);
+            RatedSpeed(actor, 32);
+            for (var remaining = admitted; remaining >= 0; remaining -= 2)
+            {
+                Run(1);
+                RatedSlot(actor, 0, true, 1);
+                RatedHistory(actor, remaining, remaining == 0 ? before : value1);
+            }
+        }
+
+        [Test]
+        public unsafe void RatedSetTargetTransportKeepsTheAuthoredValueSize()
+        {
+            Assert.AreEqual(48, sizeof(SetTargetOrder));
+            Assert.AreEqual(200, sizeof(SetTargetOrders));
+            Assert.LessOrEqual(sizeof(SetTargetNow), 224);
+            Play(Timeline("rated-layout", 2, true, Track(1, 2, RatedSetter())));
+            var section = library.Component.View.Kinds;
+            var index = section.IndexOf(typeof(SetTargetKind).FullName);
+            Assert.GreaterOrEqual(index, 0);
+            var kind = section.Kinds[index];
+            var attribute = (global::Tl.TlKindAttribute)Attribute.GetCustomAttribute(typeof(SetTargetKind), typeof(global::Tl.TlKindAttribute));
+            Assert.AreEqual((byte)attribute.Mode, kind.Mode);
+            Assert.AreEqual((byte)global::Tl.KindEntries.Pulses, kind.Accepts);
+            Assert.AreEqual(0, (int)kind.Flags);
+            Assert.AreEqual(200u, kind.ValueBytes);
+            Assert.AreEqual(208u, kind.EntryBytes);
+            TestContext.WriteLine($"SET_TARGET_LAYOUT order={sizeof(SetTargetOrder)} orders={sizeof(SetTargetOrders)} state={sizeof(SetTargetNow)} mode={attribute.Mode} bakedMode={kind.Mode} bakedValue={kind.ValueBytes} bakedEntry={kind.EntryBytes}");
+            TestContext.WriteLine($"SET_TARGET_RUNTIME {Environment.Version}");
+            TestContext.WriteLine($"SET_TARGET_LOAD_CLIPS {typeof(SetTargetKind).Assembly.Location}");
+            TestContext.WriteLine($"SET_TARGET_LOAD_SYSTEM {typeof(SetTargetSystem).Assembly.Location}");
+            TestContext.WriteLine($"SET_TARGET_LOAD_TESTS {typeof(MoveToTests).Assembly.Location}");
+            TestContext.WriteLine($"SET_TARGET_LOAD_TL {typeof(global::Tl.Playback).Assembly.Location}");
+            TestContext.WriteLine($"SET_TARGET_LOAD_UNITY {typeof(TlLibrary).Assembly.Location}");
+        }
+
+        unsafe void RatedMixedSlots(Entity actor, int aTick, int bTick, bool reverse, bool paused)
+        {
+            var slots = stackalloc global::Tl.Playback[2];
+            Assert.AreEqual(2, TimelineTicks.Read(manager, actor, slots, 2));
+            Assert.AreEqual(1, (int)slots[0].Timeline);
+            Assert.AreEqual(2, (int)slots[1].Timeline);
+            Assert.AreEqual(aTick, (int)slots[0].Tick);
+            Assert.AreEqual(bTick, (int)slots[1].Tick);
+            Assert.AreEqual(reverse, (slots[0].Flags & global::Tl.PlaybackFlags.Reverse) != 0);
+            Assert.AreEqual(paused, (slots[1].Flags & global::Tl.PlaybackFlags.Paused) != 0);
+            Assert.IsFalse((slots[1].Flags & global::Tl.PlaybackFlags.Reverse) != 0);
+        }
+
+        [TestCase(32, 16, 32)]
+        [TestCase(160, 48, 128)]
+        [TestCase(160, 48, 160)]
+        public unsafe void RatedSetTargetMixedRepeatsDoNotLoseOlderSameLifetimeHistory(int forwardRate, int otherRate, int backwardRate)
+        {
+            const int prior = 4;
+            var setter = RatedSetter();
+            var other = new SetTargetClip { To = new Choice { Route = TargetRole.Source }, Role = StoredRole.Owner };
+            Play(Timeline("a-rated-owned-loop", 2, true, Track(1, 2, setter)),
+                Timeline("b-rated-burst", 8, false, Track(0, 1, other), Track(0, 1, other), Track(0, 1, other), Track(2, 3, other)));
+            var before = Thing(1f);
+            var to = Thing(2f);
+            var ownerBefore = Thing(3f);
+            var actor = Mover(1, Entity.Null);
+            manager.SetComponentData(actor, new Targets { Source = to, Owner = ownerBefore, Custom = before });
+            Run(1);
+            RatedSlot(actor, 0, false);
+            for (var i = 0; i < prior; i++)
+            {
+                Run(1);
+                RatedSlot(actor, 1, false);
+                RatedHistory(actor, i + 1, to);
+                if (i + 1 != prior)
+                {
+                    Run(1);
+                    RatedSlot(actor, 0, false);
+                    RatedHistory(actor, i + 1, to);
+                }
+            }
+            var key = manager.GetBuffer<SetTargetRun>(actor, true)[0].Clip;
+
+            Ask(actor, TimelineRequest.Start(0, 2, 0));
+            RatedSpeed(actor, forwardRate);
+            Ask(actor, TimelineRequest.SetSpeed(0, 2, (ushort)otherRate));
+            Run(1);
+
+            var aCrosses = forwardRate / 16;
+            var bCrosses = otherRate == 16 ? 0 : otherRate / 16;
+            var bTick = otherRate == 16 ? 0 : 2;
+            RatedMixedSlots(actor, 1, bTick, false, false);
+            var crossed = manager.GetBuffer<PlaybackCrossing>(actor, true);
+            Assert.AreEqual(aCrosses + bCrosses, crossed.Length);
+            Assert.AreEqual(crossed.Length, (int)manager.GetComponentData<TimelinePlaying>(actor).Copies);
+            int a = 0, b = 0;
+            for (var i = 0; i < crossed.Length; i++)
+            {
+                var c = crossed[i].Value;
+                Assert.IsFalse((c.Flags & global::Tl.PlaybackFlags.Reverse) != 0);
+                if (c.Timeline == 1)
+                {
+                    Assert.AreEqual(0, (int)c.Slot);
+                    Assert.AreEqual(a, (int)c.Substep);
+                    Assert.AreEqual(a & 1, (int)c.Tick);
+                    a++;
+                }
+                else
+                {
+                    Assert.AreEqual(2, (int)c.Timeline);
+                    Assert.AreEqual(1, (int)c.Slot);
+                    Assert.AreEqual(b, (int)c.Substep);
+                    Assert.AreEqual(b, (int)c.Tick);
+                    b++;
+                }
+            }
+            Assert.AreEqual(aCrosses, a);
+            Assert.AreEqual(bCrosses, b);
+
+            var runs = manager.GetBuffer<SetTargetRun>(actor, true);
+            var changes = manager.GetBuffer<SetTargetChange>(actor, true);
+            var visits = forwardRate / 32;
+            var inverses = backwardRate / 32;
+            var admitted = prior + 3 + visits;
+            Assert.AreEqual(admitted, runs.Length, "every repeated A visit must be admitted in order despite the unrelated distinct overflow");
+            Assert.AreEqual(admitted, changes.Length);
+            var otherKeys = new HashSet<uint>();
+            for (var i = 0; i < runs.Length; i++)
+            {
+                Assert.AreEqual(actor, runs[i].On);
+                Assert.AreEqual(actor, changes[i].By);
+                Assert.AreEqual(runs[i].Clip, changes[i].Clip);
+                if (i < prior || i >= prior + 3)
+                {
+                    Assert.AreEqual(key, runs[i].Clip, "every later A visit belongs to the same lifetime and preserves its position after the B prefix");
+                    Assert.AreEqual(StoredRole.Custom, changes[i].Role);
+                    Assert.AreEqual(i == 0 ? before : to, changes[i].Before);
+                }
+                else
+                {
+                    Assert.AreNotEqual(key, runs[i].Clip);
+                    Assert.IsTrue(otherKeys.Add(runs[i].Clip));
+                    Assert.AreEqual(StoredRole.Owner, changes[i].Role);
+                    Assert.AreEqual(i == prior ? ownerBefore : to, changes[i].Before);
+                }
+            }
+            Assert.AreEqual(3, otherKeys.Count);
+            Assert.AreEqual(to, manager.GetComponentData<Targets>(actor).Custom);
+            Assert.AreEqual(to, manager.GetComponentData<Targets>(actor).Owner);
+            TestContext.WriteLine($"SET_TARGET_OWNED_MIXED_FORWARD rate={forwardRate} otherRate={otherRate} aCrossings={aCrosses} bCrossings={bCrosses} aVisits={visits} admittedA={visits} oldA={prior} otherOrders={otherKeys.Count}");
+
+            Ask(actor, TimelineRequest.Pause(0, 2));
+            RatedSpeed(actor, 16);
+            Run(1);
+            RatedMixedSlots(actor, 0, bTick, false, true);
+            Assert.AreEqual(admitted, manager.GetBuffer<SetTargetRun>(actor, true).Length);
+            RatedTurnBack(actor);
+            Run(1);
+            RatedMixedSlots(actor, 0, bTick, true, true);
+            Assert.AreEqual(admitted, manager.GetBuffer<SetTargetRun>(actor, true).Length);
+            Assert.AreEqual(to, manager.GetComponentData<Targets>(actor).Custom);
+
+            RatedSpeed(actor, backwardRate);
+            Run(1);
+            RatedMixedSlots(actor, 0, bTick, true, true);
+            crossed = manager.GetBuffer<PlaybackCrossing>(actor, true);
+            Assert.AreEqual(backwardRate / 16, crossed.Length);
+            Assert.AreEqual(crossed.Length, (int)manager.GetComponentData<TimelinePlaying>(actor).Copies);
+            for (var i = 0; i < crossed.Length; i++)
+            {
+                var c = crossed[i].Value;
+                Assert.AreEqual(1, (int)c.Timeline);
+                Assert.AreEqual(0, (int)c.Slot);
+                Assert.AreEqual(i, (int)c.Substep);
+                Assert.AreEqual((i + 1) & 1, (int)c.Tick);
+                Assert.IsTrue((c.Flags & global::Tl.PlaybackFlags.Reverse) != 0);
+            }
+            runs = manager.GetBuffer<SetTargetRun>(actor, true);
+            changes = manager.GetBuffer<SetTargetChange>(actor, true);
+            var keptA = 0;
+            var keptOther = new HashSet<uint>();
+            for (var i = 0; i < runs.Length; i++)
+            {
+                Assert.AreEqual(actor, runs[i].On);
+                if (runs[i].Clip == key) keptA++;
+                else Assert.IsTrue(keptOther.Add(runs[i].Clip));
+            }
+            CollectionAssert.AreEquivalent(otherKeys, keptOther);
+            int changedA = 0, changedOther = 0;
+            for (var i = 0; i < changes.Length; i++)
+            {
+                Assert.AreEqual(actor, changes[i].By);
+                if (changes[i].Clip == key)
+                {
+                    Assert.AreEqual(StoredRole.Custom, changes[i].Role);
+                    changedA++;
+                }
+                else
+                {
+                    Assert.IsTrue(otherKeys.Contains(changes[i].Clip));
+                    Assert.AreEqual(StoredRole.Owner, changes[i].Role);
+                    changedOther++;
+                }
+            }
+            Assert.AreEqual(3, changedOther);
+            var stored = manager.GetComponentData<Targets>(actor);
+            Assert.AreEqual(to, stored.Owner, "the paused other playback must keep its applied owner writes");
+            var expectedA = prior + visits - inverses;
+            TestContext.WriteLine($"SET_TARGET_OWNED_MIXED_REVERSE rate={backwardRate} visits={inverses} admittedForward={visits} expectedA={expectedA} actualRunsA={keptA} actualChangesA={changedA} customTo={stored.Custom == to} customBefore={stored.Custom == before}");
+            Assert.AreEqual(to, stored.Custom, "undoing recent applied visits must never restore the value from before the older applied history");
+            Assert.AreEqual(expectedA, keptA, "all and only corresponding applied recent A visits must consume A history");
+            Assert.AreEqual(expectedA, changedA, "recent visits must not consume older A change history");
+        }
+
+        [TestCase(128, 8)]
+        [TestCase(255, 15)]
+        public void RatedSetTargetRepeatSequenceKeepsOrderAcrossBothWords(int rate, int crossings)
+        {
+            var roles = new[] { TargetRole.Source, TargetRole.Target, TargetRole.Owner, TargetRole.None };
+            Play(Timeline("rated-one-tick", 1, true, roles.Select(role => Track(0, 1,
+                new SetTargetClip { To = new Choice { Route = role }, Role = StoredRole.Custom })).ToArray()));
+            var before = Thing(1f);
+            var source = Thing(2f);
+            var target = Thing(3f);
+            var owner = Thing(4f);
+            var actor = Mover(1, Entity.Null);
+            manager.SetComponentData(actor, new Targets { Source = source, Target = target, Owner = owner, Custom = before });
+            Run(1);
+            RatedSlot(actor, 0, false);
+            var runs = manager.GetBuffer<SetTargetRun>(actor, true);
+            var changes = manager.GetBuffer<SetTargetChange>(actor, true);
+            Assert.AreEqual(4, runs.Length);
+            Assert.AreEqual(4, changes.Length);
+            var keys = new uint[4];
+            var values = new Entity[4];
+            for (var i = 0; i < 4; i++)
+            {
+                keys[i] = runs[i].Clip;
+                values[i] = i == 3 ? manager.GetComponentData<Targets>(actor).Custom : changes[i + 1].Before;
+            }
+            Assert.AreEqual(4, keys.Distinct().Count());
+            CollectionAssert.AreEquivalent(new[] { source, target, owner, Entity.Null }, values);
+
+            RatedSpeed(actor, rate);
+            for (var turn = 0; turn < 2; turn++)
+            {
+                Run(1);
+                RatedSlot(actor, 0, false);
+                var crossed = manager.GetBuffer<PlaybackCrossing>(actor, true);
+                var expected = rate == 255 && turn == 1 ? 16 : crossings;
+                Assert.AreEqual(expected, crossed.Length);
+                Assert.AreEqual(expected, (int)manager.GetComponentData<TimelinePlaying>(actor).Copies);
+                for (var i = 0; i < crossed.Length; i++)
+                {
+                    var c = crossed[i].Value;
+                    Assert.AreEqual(1, (int)c.Timeline);
+                    Assert.AreEqual(0, (int)c.Slot);
+                    Assert.AreEqual(i, (int)c.Substep);
+                    Assert.AreEqual(0, (int)c.Tick);
+                    Assert.IsFalse((c.Flags & global::Tl.PlaybackFlags.Reverse) != 0);
+                }
+                TestContext.WriteLine($"SET_TARGET_PACKED_REPEAT rate={rate} crossings={expected} authored={expected * 4}");
+                runs = manager.GetBuffer<SetTargetRun>(actor, true);
+                changes = manager.GetBuffer<SetTargetChange>(actor, true);
+                Assert.AreEqual(SetTargetRun.Most, runs.Length);
+                Assert.AreEqual(SetTargetChange.Most, changes.Length);
+                for (var i = 0; i < changes.Length; i++)
+                {
+                    Assert.AreEqual(actor, runs[i].On);
+                    Assert.AreEqual(actor, changes[i].By);
+                    Assert.AreEqual(StoredRole.Custom, changes[i].Role);
+                    Assert.AreEqual(keys[i & 3], runs[i].Clip);
+                    Assert.AreEqual(keys[i & 3], changes[i].Clip);
+                    Assert.AreEqual(values[(i + 3) & 3], changes[i].Before);
+                }
+                Assert.AreEqual(values[3], manager.GetComponentData<Targets>(actor).Custom);
+            }
+        }
+
+        [Test]
+        public void RatedSetTargetRepeatSequenceSurvivesSnapshotAndReplay()
+        {
+            Play(Timeline("rated-replay", 2, true, Track(1, 2, RatedSetter())));
+            var before = Thing(1f);
+            var to = Thing(2f);
+            var actor = Mover(1, Entity.Null);
+            manager.SetComponentData(actor, new Targets { Source = to, Custom = before });
+            var buffer = TlRewindBuffer.Create(manager, 100).KeepTargets();
+            Run(1);
+            RatedSlot(actor, 0, false);
+            RatedHistory(actor, 0, before);
+            var initial = buffer.Now;
+
+            RatedSpeed(actor, 160);
+            Run(1);
+            RatedSlot(actor, 0, false, 5);
+            RatedHistory(actor, 5, to);
+            var filled = buffer.Now;
+            RatedTurnBack(actor);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            RatedSpeed(actor, 160);
+            Run(1);
+            RatedSlot(actor, 0, true, 5);
+            RatedHistory(actor, 0, before);
+
+            Assert.IsTrue(buffer.GoTo(manager, filled));
+            RatedSlot(actor, 0, false);
+            RatedHistory(actor, 5, to);
+            Assert.IsTrue(buffer.GoTo(manager, initial));
+            RatedSlot(actor, 0, false);
+            RatedHistory(actor, 0, before);
+            buffer.Resume(manager);
+            RatedSpeed(actor, 160);
+            Run(1);
+            RatedSlot(actor, 0, false, 5);
+            RatedHistory(actor, 5, to);
+            RatedTurnBack(actor);
+            Run(1);
+            RatedSlot(actor, 0, true);
+            RatedSpeed(actor, 160);
+            Run(1);
+            RatedSlot(actor, 0, true, 5);
+            RatedHistory(actor, 0, before);
+        }
+
         static readonly global::Unity.Entities.Hash128 Whole = new global::Unity.Entities.Hash128(1u, 2u, 3u, 4u);
 
         Entity Player(Entity target, params Route[] picks)

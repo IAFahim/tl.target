@@ -81,17 +81,57 @@ namespace Tl.Targeting.Clips
         }
     }
 
-    [TlKind(Accepts = KindEntries.Pulses)]
+    [TlKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
     public struct SetTargetKind
     {
         public static void Combine(ref SetTargetOrders total, in SetTargetOrders next) => total.Add(next);
 
-        public static void Apply(in SetTargetOrders total, ref SetTargetNow now) => now.Orders.Add(total);
+        public static void Apply(in SetTargetOrders total, ref SetTargetNow now) => now.Add(total);
     }
 
     [TlState]
     public partial struct SetTargetNow
     {
         public SetTargetOrders Orders;
+        ulong repeatedLow;
+        ulong repeatedHigh;
+        internal uint TailRepeats;
+        internal byte RepeatCount;
+        bool overflowClosed;
+
+        internal int RepeatAt(int at)
+            => at < 32 ? (int)(repeatedLow >> (at * 2) & 3) : (int)(repeatedHigh >> ((at - 32) * 2) & 3);
+
+        internal void Add(in SetTargetOrders next)
+        {
+            for (var i = 0; i < next.Count; i++)
+            {
+                var order = next[i];
+                if (Orders.Count < SetTargetOrders.Most)
+                {
+                    Orders.Add(order);
+                    continue;
+                }
+                if (overflowClosed) continue;
+                for (var template = 0; template < SetTargetOrders.Most; template++)
+                {
+                    if (!Same(in order, Orders[template])) continue;
+                    if (RepeatCount < 64)
+                    {
+                        if (RepeatCount < 32) repeatedLow |= (ulong)template << (RepeatCount * 2);
+                        else repeatedHigh |= (ulong)template << ((RepeatCount - 32) * 2);
+                        RepeatCount++;
+                    }
+                    else if (template == RepeatAt(63) && TailRepeats != uint.MaxValue) TailRepeats++;
+                    else overflowClosed = true;
+                    break;
+                }
+            }
+        }
+
+        static bool Same(in SetTargetOrder a, in SetTargetOrder b)
+            => a.Track == b.Track && a.ClipStart == b.ClipStart && a.Backward == b.Backward
+                && a.Clip.On == b.Clip.On && a.Clip.Role == b.Clip.Role
+                && a.Clip.To.Route == b.Clip.To.Route && a.Clip.To.Else == b.Clip.To.Else && a.Clip.To.Take == b.Clip.To.Take;
     }
 }

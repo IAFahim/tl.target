@@ -106,17 +106,27 @@ namespace Tl.Targeting.Clips
                 var runs = default(BufferAccessor<SetTargetRun>);
                 for (var row = 0; row < chunk.Count; row++)
                 {
-                    var now = orders[row].Orders;
-                    if (now.Count == 0) continue;
+                    var now = orders[row];
+                    if (now.Orders.Count == 0) continue;
                     if (runs.Length == 0) runs = chunk.GetBufferAccessor(ref Runs);
-                    for (var i = 0; i < now.Count; i++)
+                    for (var i = 0; i < now.Orders.Count; i++)
+                        Visit(entities[row], now.Orders[i], runs[row]);
+                    for (var i = 0; i < now.RepeatCount; i++)
+                        Visit(entities[row], now.Orders[now.RepeatAt(i)], runs[row]);
+                    if (now.TailRepeats != 0)
                     {
-                        var order = now[i];
-                        if (order.Backward) TakeBack(entities[row], order.Key, runs[row]);
-                        else Find(entities[row], order, runs[row]);
+                        var last = now.Orders[now.RepeatAt(now.RepeatCount - 1)];
+                        for (uint i = 0; i < now.TailRepeats; i++)
+                            Visit(entities[row], last, runs[row]);
                     }
                     orders[row] = default;
                 }
+            }
+
+            void Visit(Entity self, in SetTargetOrder order, DynamicBuffer<SetTargetRun> runs)
+            {
+                if (order.Backward) TakeBack(self, order.Key, runs);
+                else Find(self, order, runs);
             }
 
             void Find(Entity self, in SetTargetOrder order, DynamicBuffer<SetTargetRun> runs)
