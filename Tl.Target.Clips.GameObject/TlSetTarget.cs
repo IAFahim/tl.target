@@ -12,10 +12,19 @@ namespace Tl.Targeting.Clips
 
         protected override void Apply(in SetTargetClip clip, int tick, int within, int length)
         {
-            var key = new SetTargetOrder { Clip = clip, ClipStart = (ushort)(tick - within) }.Key;
-            foreach (var change in changes)
-                if (change.Clip == key) return;
-            changes.Add(new Change(clip, key, tick, gameObject));
+            var start = tick - within;
+            var last = changes.Count - 1;
+            if (last >= 0)
+            {
+                var latest = changes[last];
+                if (latest.ClipStart == start && latest.Matches(clip)) return;
+                for (var i = 0; i < last; i++)
+                {
+                    var change = changes[i];
+                    if (change.ClipStart == start && change.Matches(clip)) return;
+                }
+            }
+            changes.Add(Change.Create(clip, start, tick, gameObject));
         }
 
         public override void ResetState() => UndoAfter(-1);
@@ -57,22 +66,35 @@ namespace Tl.Targeting.Clips
             changes.Clear();
         }
 
-        sealed class Change
+        class Change
         {
             [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
             static readonly ConditionalWeakTable<TlTargets, List<Change>> all = new ConditionalWeakTable<TlTargets, List<Change>>();
 
-            public readonly uint Clip;
             public readonly int Began;
 
-            readonly TlTargets on;
+            public readonly int ClipStart;
+            readonly ushort receiver;
+            readonly ushort route;
+            readonly ushort fallback;
+            readonly Take take;
             readonly TargetRole role;
+            readonly TlTargets on;
             GameObject before;
 
-            public Change(in SetTargetClip clip, uint key, int tick, GameObject self)
+            public static Change Create(in SetTargetClip clip, int start, int tick, GameObject self)
+                => (clip.On.Steps | clip.To.Route.Steps | clip.To.Else.Steps) <= ushort.MaxValue
+                    ? new Change(clip, start, tick, self)
+                    : new LongRoute(clip, start, tick, self);
+
+            Change(in SetTargetClip clip, int start, int tick, GameObject self)
             {
-                Clip = key;
                 Began = tick;
+                ClipStart = start;
+                receiver = unchecked((ushort)clip.On.Steps);
+                route = unchecked((ushort)clip.To.Route.Steps);
+                fallback = unchecked((ushort)clip.To.Else.Steps);
+                take = clip.To.Take;
                 role = (TargetRole)clip.Role;
                 if (!TlTargets.TryGet(self, clip.On, out var found) || !found.TryGetComponent<TlTargets>(out var targets)) return;
                 if (!TlTargets.TryChoose(self, clip.To, out var to) && clip.To.Route != Route.To(TargetRole.None)) return;
@@ -82,12 +104,39 @@ namespace Tl.Targeting.Clips
                 on.Store(role, to);
             }
 
+            public bool Matches(in SetTargetClip clip)
+                => role == (TargetRole)clip.Role && take == clip.To.Take && RoutesMatch(clip);
+
+            protected virtual bool RoutesMatch(in SetTargetClip clip)
+                => receiver == clip.On.Steps && route == clip.To.Route.Steps && fallback == clip.To.Else.Steps;
+
+            sealed class LongRoute : Change
+            {
+                readonly Route fullReceiver;
+                readonly Route fullRoute;
+                readonly Route fullFallback;
+
+                public LongRoute(in SetTargetClip clip, int start, int tick, GameObject self) : base(clip, start, tick, self)
+                {
+                    fullReceiver = clip.On;
+                    fullRoute = clip.To.Route;
+                    fullFallback = clip.To.Else;
+                }
+
+                protected override bool RoutesMatch(in SetTargetClip clip)
+                    => fullReceiver == clip.On && fullRoute == clip.To.Route && fullFallback == clip.To.Else;
+            }
+
             public void Undo()
             {
                 if (!TryLeave(out var changes, out var index)) return;
-                var later = changes.FindIndex(index, one => one.role == role);
-                if (later >= 0) changes[later].before = before;
-                else if (on != null) on.Store(role, before);
+                for (var i = index; i < changes.Count; i++)
+                {
+                    if (changes[i].role != role) continue;
+                    changes[i].before = before;
+                    return;
+                }
+                if (on != null) on.Store(role, before);
             }
 
             public void Forget() => TryLeave(out _, out _);

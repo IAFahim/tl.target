@@ -13,6 +13,8 @@ namespace Tl.Targeting.Clips
 
         public Entity On;
         public uint Clip;
+        internal byte Track;
+        internal ushort ClipStart;
     }
 
     [InternalBufferCapacity(0)]
@@ -24,6 +26,8 @@ namespace Tl.Targeting.Clips
         public Entity Before;
         public uint Clip;
         public StoredRole Role;
+        internal byte Track;
+        internal ushort ClipStart;
     }
 
     [BurstCompile]
@@ -88,6 +92,8 @@ namespace Tl.Targeting.Clips
             public uint Clip;
             public StoredRole Role;
             public bool Backward;
+            public byte Track;
+            public ushort ClipStart;
         }
 
         [BurstCompile]
@@ -112,7 +118,7 @@ namespace Tl.Targeting.Clips
                     for (var i = 0; i < now.Count; i++)
                     {
                         var order = now[i];
-                        if (order.Backward) TakeBack(entities[row], order.Key, runs[row]);
+                        if (order.Backward) TakeBack(entities[row], order, runs[row]);
                         else Find(entities[row], order, runs[row]);
                     }
                     orders[row] = default;
@@ -121,19 +127,22 @@ namespace Tl.Targeting.Clips
 
             void Find(Entity self, in SetTargetOrder order, DynamicBuffer<SetTargetRun> runs)
             {
-                var ask = new Ask { By = self, Clip = order.Key, Role = order.Clip.Role };
+                var ask = new Ask { By = self, Clip = order.Key, Role = order.Clip.Role, Track = (byte)order.Track, ClipStart = order.ClipStart };
                 var isFound = Lookup.TryGet(self, order.Clip.On, out ask.On) && (Lookup.TryChoose(self, order.Clip.To, out ask.To) || order.Clip.To.Route == Route.To(TargetRole.None));
                 if (runs.Length == SetTargetRun.Most) runs.RemoveAt(0);
-                runs.Add(new SetTargetRun { On = isFound ? ask.On : Entity.Null, Clip = ask.Clip });
+                runs.Add(new SetTargetRun { On = isFound ? ask.On : Entity.Null, Clip = ask.Clip, Track = ask.Track, ClipStart = ask.ClipStart });
                 if (isFound) Asks.Add(ask);
             }
 
-            void TakeBack(Entity self, uint clip, DynamicBuffer<SetTargetRun> runs)
+            void TakeBack(Entity self, in SetTargetOrder order, DynamicBuffer<SetTargetRun> runs)
             {
+                var clip = order.Key;
                 for (var i = runs.Length - 1; i >= 0; i--)
                 {
-                    if (runs[i].Clip != clip) continue;
-                    if (runs[i].On != Entity.Null) Asks.Add(new Ask { By = self, On = runs[i].On, Clip = clip, Backward = true });
+                    var run = runs[i];
+                    if (run.Clip != clip || run.Track != (byte)order.Track || run.ClipStart != order.ClipStart) continue;
+                    if (run.On != Entity.Null)
+                        Asks.Add(new Ask { By = self, On = run.On, Clip = clip, Track = run.Track, ClipStart = run.ClipStart, Backward = true });
                     runs.RemoveAt(i);
                     return;
                 }
@@ -161,7 +170,11 @@ namespace Tl.Targeting.Clips
             void Do(in Ask ask, Targets stored, DynamicBuffer<SetTargetChange> changes)
             {
                 if (changes.Length == SetTargetChange.Most) changes.RemoveAt(0);
-                changes.Add(new SetTargetChange { By = ask.By, Before = stored.Stored((TargetRole)ask.Role), Clip = ask.Clip, Role = ask.Role });
+                changes.Add(new SetTargetChange
+                {
+                    By = ask.By, Before = stored.Stored((TargetRole)ask.Role), Clip = ask.Clip,
+                    Role = ask.Role, Track = ask.Track, ClipStart = ask.ClipStart
+                });
                 stored.Store((TargetRole)ask.Role, ask.To);
                 Targets[ask.On] = stored;
             }
@@ -171,7 +184,7 @@ namespace Tl.Targeting.Clips
                 for (var i = changes.Length - 1; i >= 0; i--)
                 {
                     var change = changes[i];
-                    if (change.By != ask.By || change.Clip != ask.Clip) continue;
+                    if (change.By != ask.By || change.Clip != ask.Clip || change.Track != ask.Track || change.ClipStart != ask.ClipStart) continue;
                     changes.RemoveAt(i);
                     if (TryHandOver(change, changes, i)) return;
                     stored.Store((TargetRole)change.Role, change.Before);

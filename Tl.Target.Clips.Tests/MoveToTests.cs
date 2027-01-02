@@ -936,6 +936,118 @@ namespace Tl.Targeting.Clips.Tests
             Near(place.x + 5f, 0f, mover);
         }
 
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void SeekingPastOneSetTargetPreservesTheOtherWrite(bool sameKey, bool sharedReceiver)
+        {
+            var secondName = (ushort)(sameKey ? 0x5930 : 0x5931);
+            SetTargetClip Copy(ushort name) => new SetTargetClip
+            {
+                On = Route.To((ushort)16).Then(name),
+                To = new Choice { Route = TargetRole.Source },
+                Role = StoredRole.Custom
+            };
+            var track = Track(2, 3, Copy(17));
+            track.Clips.Add(Track(5, 6, Copy(secondName)).Clips[0]);
+            Play(Timeline("selective-undo", 10, false, track));
+
+            var actor = Mover(1, Entity.Null);
+            var holder = Thing(0f);
+            var first = Thing(1f);
+            var second = sharedReceiver ? first : Thing(2f);
+            var oldFirst = Thing(3f);
+            var oldSecond = sharedReceiver ? oldFirst : Thing(4f);
+            var x = Thing(5f);
+            var y = Thing(6f);
+            manager.SetComponentData(actor, new Targets { Source = x });
+            manager.SetComponentData(first, new Targets { Custom = oldFirst });
+            manager.SetComponentData(second, new Targets { Custom = oldSecond });
+            manager.AddComponentData(holder, new PartOf { Whole = actor });
+            manager.AddComponentData(first, new PartOf { Whole = holder });
+            if (!sharedReceiver) manager.AddComponentData(second, new PartOf { Whole = holder });
+            manager.AddBuffer<FixedPart>(actor).Add(new FixedPart { Is = holder, Name = 16 });
+            var parts = manager.AddBuffer<FixedPart>(holder);
+            parts.Add(new FixedPart { Is = first, Name = 17 });
+            parts.Add(new FixedPart { Is = second, Name = secondName });
+            var buffer = TlRewindBuffer.Create(manager, 32).KeepTargets();
+            Entity Custom(Entity who) => manager.GetComponentData<Targets>(who).Custom;
+
+            Run(3);
+            Assert.AreEqual(x, Custom(first));
+            manager.SetComponentData(actor, new Targets { Source = y });
+            Run(3);
+            var filled = buffer.Now;
+
+            void UndoFirst()
+            {
+                var runs = manager.GetBuffer<SetTargetRun>(actor, true);
+                Assert.AreEqual(2, runs.Length);
+                Assert.AreEqual(first, runs[0].On);
+                Assert.AreEqual(second, runs[1].On);
+                Assert.AreEqual(sameKey, runs[0].Clip == runs[1].Clip);
+                Assert.AreEqual(y, Custom(second));
+                manager.GetBuffer<FixedPart>(holder).Clear();
+                Ask(actor, TimelineRequest.Reverse(0, 1, true));
+                Ask(actor, TimelineRequest.Seek(0, 1, 3));
+                Run(1);
+                Assert.AreEqual(2, manager.GetBuffer<SetTargetRun>(actor, true).Length);
+                Assert.AreEqual(y, Custom(second));
+                Run(1);
+                Assert.AreEqual(y, Custom(second));
+                Assert.AreEqual(sharedReceiver ? y : oldFirst, Custom(first));
+                var left = manager.GetBuffer<SetTargetRun>(actor, true);
+                Assert.AreEqual(1, left.Length);
+                Assert.AreEqual(second, left[0].On);
+                var changes = manager.GetBuffer<SetTargetChange>(second, true);
+                Assert.AreEqual(1, changes.Length);
+                Assert.AreEqual(oldSecond, changes[0].Before);
+                if (!sharedReceiver) Assert.AreEqual(0, manager.GetBuffer<SetTargetChange>(first, true).Length);
+
+                Ask(actor, TimelineRequest.Seek(0, 1, 6));
+                Run(2);
+                Assert.AreEqual(oldSecond, Custom(second));
+                Assert.AreEqual(0, manager.GetBuffer<SetTargetRun>(actor, true).Length);
+                Assert.AreEqual(0, manager.GetBuffer<SetTargetChange>(second, true).Length);
+            }
+
+            UndoFirst();
+            buffer.Rewind(manager, filled);
+            UndoFirst();
+        }
+
+        [Test]
+        public void SetTargetKeepsTheFirstAndLastPackedTrackSeparate()
+        {
+            var first = new SetTargetClip { To = new Choice { Route = TargetRole.Source }, Role = StoredRole.Custom };
+            var last = new SetTargetClip { To = new Choice { Route = TargetRole.Target }, Role = StoredRole.Owner };
+            var tracks = new TypedTrack[256];
+            tracks[0] = Track(2, 3, first);
+            for (var i = 1; i < 255; i++) tracks[i] = Track(8, 9, first);
+            tracks[255] = Track(2, 3, last);
+            Play(Timeline("track-bounds", 10, false, tracks));
+            var actor = Mover(1, Entity.Null);
+            var x = Thing(1f);
+            var y = Thing(2f);
+            var oldFirst = Thing(3f);
+            var oldLast = Thing(4f);
+            manager.SetComponentData(actor, new Targets { Source = x, Target = y, Custom = oldFirst, Owner = oldLast });
+            Run(4);
+            Assert.AreEqual(x, manager.GetComponentData<Targets>(actor).Custom);
+            Assert.AreEqual(y, manager.GetComponentData<Targets>(actor).Owner);
+            var runs = manager.GetBuffer<SetTargetRun>(actor, true);
+            Assert.AreEqual(2, runs.Length);
+            Assert.AreEqual(new SetTargetOrder { Clip = first, Track = 0, ClipStart = 2 }.Key, runs[0].Clip);
+            Assert.AreEqual(new SetTargetOrder { Clip = last, Track = 255, ClipStart = 2 }.Key, runs[1].Clip);
+            Ask(actor, TimelineRequest.Reverse(0, 1, true));
+            Run(2);
+            Assert.AreEqual(oldFirst, manager.GetComponentData<Targets>(actor).Custom);
+            Assert.AreEqual(oldLast, manager.GetComponentData<Targets>(actor).Owner);
+            Assert.AreEqual(0, manager.GetBuffer<SetTargetRun>(actor, true).Length);
+            Assert.AreEqual(0, manager.GetBuffer<SetTargetChange>(actor, true).Length);
+        }
+
         [Test]
         public void SetTargetChangesTheRoleOnceAndAllReadTheSamePicture()
         {
